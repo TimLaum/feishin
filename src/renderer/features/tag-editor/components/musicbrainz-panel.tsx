@@ -13,6 +13,7 @@ import {
 } from '../utils/musicbrainz';
 import styles from './musicbrainz-panel.module.css';
 
+import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { Group } from '/@/shared/components/group/group';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Spinner } from '/@/shared/components/spinner/spinner';
@@ -34,7 +35,7 @@ const firstValue = (value: unknown) =>
 
 interface MusicBrainzPanelProps {
     editor: ReturnType<typeof useMetadataEditor>;
-    onApplied: () => void;
+    onApplied: (tab: 'artwork' | 'tags') => void;
     // null quand plusieurs morceaux sont édités en même temps
     song: null | Song;
 }
@@ -43,8 +44,15 @@ interface MusicBrainzPanelProps {
  * Recherche titre + artiste sur MusicBrainz ; un clic sur un résultat remplit tous les champs
  * (et la pochette Cover Art Archive) dans l'éditeur. Rien n'est écrit avant « Enregistrer ».
  */
-export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelProps) => {
+export const MusicBrainzPanel = ({
+    editor,
+    onApplied,
+    song: scopedSong,
+}: MusicBrainzPanelProps) => {
     const { t } = useTranslation();
+    const [artworkOnly, setArtworkOnly] = useState(false);
+    // pochette seule : la même image va à tous les morceaux sélectionnés, le 1er sert à la recherche
+    const song = scopedSong ?? (artworkOnly ? (editor.resolvedSongs[0] ?? null) : null);
     const current = new Map(editor.sortedFieldEntries);
     const [title, setTitle] = useState(firstValue(current.get('title')) ?? song?.name ?? '');
     const [artist, setArtist] = useState(
@@ -64,18 +72,36 @@ export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelPr
         staleTime: Infinity,
     });
 
+    const artworkOnlyCheckbox = (
+        <Checkbox
+            checked={artworkOnly}
+            label={t('page.itemDetail.musicbrainzArtworkOnly')}
+            onChange={(e) => setArtworkOnly(e.currentTarget.checked)}
+        />
+    );
+
     if (!song) {
         return (
-            <Text isMuted p="md">
-                {t('page.itemDetail.musicbrainzSingleOnly')}
-            </Text>
+            <Stack gap="xs" pt="xs">
+                {artworkOnlyCheckbox}
+                <Text isMuted>{t('page.itemDetail.musicbrainzSingleOnly')}</Text>
+            </Stack>
         );
     }
+
+    const applyArtwork = async (candidate: MbCandidate) => {
+        const cover = await getFrontCover(candidate.releaseId);
+        if (!cover) throw new Error(t('page.itemDetail.musicbrainzNoCover'));
+        editor.applyArtworkBytes(cover.bytes, cover.mimeType);
+        toast.success({ message: t('page.itemDetail.musicbrainzArtworkApplied') });
+        onApplied('artwork');
+    };
 
     const apply = async (candidate: MbCandidate) => {
         if (applyingKey) return;
         setApplyingKey(candidate.key);
         try {
+            if (artworkOnly) return await applyArtwork(candidate);
             const release = await getRelease(candidate.releaseId);
             const tags = releaseToTags(release, candidate);
             if (!tags) throw new Error(t('page.itemDetail.musicbrainzTrackNotFound'));
@@ -101,7 +127,7 @@ export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelPr
             }
 
             toast.success({ message: t('page.itemDetail.musicbrainzApplied') });
-            onApplied();
+            onApplied('tags');
         } catch (err) {
             toast.error({ message: (err as Error).message });
         } finally {
@@ -113,6 +139,7 @@ export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelPr
 
     return (
         <Stack gap="xs" pt="xs">
+            {artworkOnlyCheckbox}
             <Group grow>
                 <TextInput
                     label={t('common.title', 'Title')}
@@ -149,7 +176,19 @@ export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelPr
                                     onClick={() => apply(candidate)}
                                 >
                                     <Group justify="space-between" wrap="nowrap">
-                                        <Stack gap={0}>
+                                        {artworkOnly && (
+                                            <img
+                                                alt=""
+                                                className={styles.thumb}
+                                                loading="lazy"
+                                                // pas de pochette sur Cover Art Archive : 404
+                                                onError={(e) => {
+                                                    e.currentTarget.style.visibility = 'hidden';
+                                                }}
+                                                src={`https://coverartarchive.org/release/${candidate.releaseId}/front-250`}
+                                            />
+                                        )}
+                                        <Stack gap={0} style={{ flex: 1 }}>
                                             <Text fw={600}>{candidate.title}</Text>
                                             <Text isMuted>{candidate.artist}</Text>
                                             <Text isMuted size="sm">
@@ -185,7 +224,11 @@ export const MusicBrainzPanel = ({ editor, onApplied, song }: MusicBrainzPanelPr
                 )}
             </ScrollArea>
             <Text isMuted size="sm">
-                {t('page.itemDetail.musicbrainzHint')}
+                {t(
+                    artworkOnly
+                        ? 'page.itemDetail.musicbrainzArtworkHint'
+                        : 'page.itemDetail.musicbrainzHint',
+                )}
             </Text>
         </Stack>
     );

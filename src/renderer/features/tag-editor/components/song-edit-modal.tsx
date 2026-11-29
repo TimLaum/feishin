@@ -262,7 +262,7 @@ export const SongEditModal = ({ songs }: { songs: Song[] }) => {
                 <Tabs.Panel value="musicbrainz">
                     <MusicBrainzPanel
                         editor={editor}
-                        onApplied={() => setTab('tags')}
+                        onApplied={setTab}
                         song={
                             editor.resolvedSongs.length === 1
                                 ? editor.resolvedSongs[0]
