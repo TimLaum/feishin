@@ -2977,10 +2977,19 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     }
                 }
 
+                if (version < 38) {
+                    // Fork : le thème perso importé « Spotifeishin » devient le thème intégré
+                    for (const key of ['theme', 'themeDark', 'themeLight'] as const) {
+                        if (state.general[key] === 'Spotifeishin') {
+                            state.general[key] = AppTheme.SPOTIFEISHIN;
+                        }
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 37,
+            version: 38,
         },
     ),
 );

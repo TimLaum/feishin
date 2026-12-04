@@ -98,6 +98,7 @@ const APP_THEMES = new Set([
     'shadesOfPurple',
     'solarizedDark',
     'solarizedLight',
+    'spotifeishin',
     'tokyoNight',
     'vscodeDarkPlus',
     'vscodeLightPlus',
