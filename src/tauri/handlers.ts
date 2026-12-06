@@ -94,7 +94,10 @@ new MutationObserver(() => {
 // Liens externes : dans le navigateur, comme setWindowOpenHandler + shell.openExternal sous Electron
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 window.open = (url?: string | URL) => {
-    if (url && isWebUrl(String(url))) openUrl(String(url));
+    // Une URL de l'appli elle-même (http://tauri.localhost/...) n'a rien à faire dans le navigateur
+    if (url && isWebUrl(String(url)) && new URL(String(url)).origin !== location.origin) {
+        openUrl(String(url));
+    }
     return null;
 };
 document.addEventListener(

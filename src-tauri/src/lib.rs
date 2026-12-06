@@ -337,6 +337,21 @@ pub fn run() {
             let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
             #[cfg(desktop)]
             let window = window.decorations(native_frame(app.handle()));
+            // Clic molette ou Ctrl/Maj+clic sur un lien : WebView2 ouvrait une fenêtre vide
+            // « tauri.localhost » (Electron les refusait par setWindowOpenHandler).
+            // Lien externe -> navigateur, tout le reste refusé.
+            #[cfg(desktop)]
+            let window = {
+                let handle = app.handle().clone();
+                window.on_new_window(move |url, _| {
+                    if matches!(url.scheme(), "http" | "https")
+                        && url.host_str() != Some("tauri.localhost")
+                    {
+                        let _ = handle.opener().open_url(url.as_str(), None::<&str>);
+                    }
+                    tauri::webview::NewWindowResponse::Deny
+                })
+            };
             let window = window.build()?;
             #[cfg(windows)]
             {
