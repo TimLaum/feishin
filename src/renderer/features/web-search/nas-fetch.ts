@@ -4,7 +4,8 @@ import { useAuthStore } from '/@/renderer/store/auth.store';
 // d'authentification), sinon par le domaine public. À distance, l'API est
 // authentifiée par la session Navidrome déjà ouverte dans Feishin : l'identifiant
 // Subsonic du serveur courant (u, s, t) part dans X-Navidrome-Credential et l'API
-// le fait valider par Navidrome. Rien à configurer.
+// le fait valider par Navidrome. Rien à configurer. En local, seul le nom du
+// compte part (u=…) : l'API l'inscrit dans le tag DOWNLOADEDBY du fichier.
 export const NAS_LAN_BASE = 'http://192.168.1.20:8787';
 const NAS_PUBLIC_BASE = 'https://dl.utl.duckdns.org';
 
@@ -18,7 +19,9 @@ let route: NasRoute | null = null;
 let checkedAt = 0;
 let probing: null | Promise<NasRoute> = null;
 
-const navidromeCredential = () => useAuthStore.getState().currentServer?.credential ?? '';
+const currentServer = () => useAuthStore.getState().currentServer;
+const navidromeCredential = () => currentServer()?.credential ?? '';
+const localUser = () => new URLSearchParams({ u: currentServer()?.username ?? '' }).toString();
 
 const probeRoute = (): Promise<NasRoute> => {
     probing ??= fetch(`${NAS_LAN_BASE}/batches?hours=1`, {
@@ -61,7 +64,9 @@ const fetchPublic = (path: string, init: RequestInit) => {
 export const nasFetch = async (path: string, init: RequestInit = {}): Promise<Response> => {
     if ((await resolveRoute()) === 'public') return fetchPublic(path, init);
     try {
-        return await fetch(`${NAS_LAN_BASE}${path}`, init);
+        const headers = new Headers(init.headers);
+        headers.set('X-Navidrome-Credential', localUser());
+        return await fetch(`${NAS_LAN_BASE}${path}`, { ...init, headers });
     } catch {
         // Réseau local perdu en cours de route : on bascule tout de suite
         route = 'public';

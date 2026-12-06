@@ -119,6 +119,8 @@ export const NDSongQueryFields = [
     { label: 'Disc Number', type: 'number', value: 'discnumber' },
     { label: 'Disc Subtitle', type: 'string', value: 'discsubtitle' },
     { label: 'Disc Total', type: 'number', value: 'disctotal' },
+    // Tag maison écrit par l'API musique du NAS (navidrome.toml)
+    { label: 'Downloaded By', type: 'string', value: 'downloadedby' },
     { label: 'Duration', type: 'number', value: 'duration' },
     { label: 'Encoded By', type: 'string', value: 'encodedby' },
     { label: 'Encoder Settings', type: 'string', value: 'encodersettings' },
