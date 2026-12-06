@@ -16,6 +16,7 @@ import {
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { useRecentPlaylists } from '/@/renderer/features/playlists/hooks/use-recent-playlists';
 import { useAddToPlaylist } from '/@/renderer/features/playlists/mutations/add-to-playlist-mutation';
+import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
@@ -100,6 +101,11 @@ export const AddToPlaylistAction = ({ items, itemType }: AddToPlaylistActionProp
         // Exclude recent playlist from the filtered results if it exists
         return recentPlaylistId ? filtered.filter((p) => p.id !== recentPlaylistId) : filtered;
     }, [playlists, searchTerm, fuse, recentPlaylistId]);
+
+    const [ownPlaylists, otherPlaylists] = useMemo(() => {
+        const own = filteredPlaylists.filter((p) => isOwnPlaylist(p, server?.username));
+        return [own, filteredPlaylists.filter((p) => !own.includes(p))];
+    }, [filteredPlaylists, server?.username]);
 
     const getSongsByAlbum = useCallback(
         async (albumId: string) => {
@@ -413,12 +419,26 @@ export const AddToPlaylistAction = ({ items, itemType }: AddToPlaylistActionProp
                 {filteredPlaylists.length === 0 && !playlistsQuery.isLoading && (
                     <ContextMenu.Item disabled>{t('common.noResultsFromQuery')}</ContextMenu.Item>
                 )}
-                {filteredPlaylists.map((playlist) => (
+                {ownPlaylists.map((playlist) => (
                     <ContextMenu.Item
                         key={playlist.id}
                         onSelect={() => handleAddToPlaylist(playlist.id, playlist.name)}
                     >
                         {playlist.name}
+                    </ContextMenu.Item>
+                ))}
+                {otherPlaylists.length > 0 && (
+                    <>
+                        {ownPlaylists.length > 0 && <ContextMenu.Divider />}
+                        <ContextMenu.Label>{t('page.sidebar.shared')}</ContextMenu.Label>
+                    </>
+                )}
+                {otherPlaylists.map((playlist) => (
+                    <ContextMenu.Item
+                        key={playlist.id}
+                        onSelect={() => handleAddToPlaylist(playlist.id, playlist.name)}
+                    >
+                        {playlist.name} · {playlist.owner}
                     </ContextMenu.Item>
                 ))}
             </ContextMenu.SubmenuContent>

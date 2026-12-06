@@ -1,6 +1,6 @@
 import { closeModal, ContextModalProps } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './add-to-playlist-context-modal.module.css';
@@ -17,8 +17,9 @@ import {
 } from '/@/renderer/features/player/utils';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { useAddToPlaylist } from '/@/renderer/features/playlists/mutations/add-to-playlist-mutation';
+import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { queryClient } from '/@/renderer/lib/react-query';
-import { useCurrentServerId } from '/@/renderer/store';
+import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
 import { formatDurationString } from '/@/renderer/utils';
 import { Box } from '/@/shared/components/box/box';
 import { Button } from '/@/shared/components/button/button';
@@ -56,6 +57,7 @@ export const AddToPlaylistContextModal = ({
     const { albumId, artistId, folderId, genreId, initialSelectedIds, playlistId, songId } =
         innerProps;
     const serverId = useCurrentServerId();
+    const username = useCurrentServer()?.username;
     const [isLoading, setIsLoading] = useState(false);
     const [search, setSearch] = useState<string>('');
     const [focusedRowIndex, setFocusedRowIndex] = useState<null | number>(null);
@@ -106,14 +108,19 @@ export const AddToPlaylistContextModal = ({
     }, [playlistList.data]);
 
     const filteredItems = useMemo(() => {
-        if (search) {
-            return playlistSelect.filter((item) =>
-                item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
-            );
-        }
+        const items = search
+            ? playlistSelect.filter((item) =>
+                  item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+              )
+            : playlistSelect;
+        // Celles du compte connecté d'abord, l'ordre alphabétique est conservé dans chaque groupe
+        return [
+            ...items.filter((item) => isOwnPlaylist(item, username)),
+            ...items.filter((item) => !isOwnPlaylist(item, username)),
+        ];
+    }, [playlistSelect, search, username]);
 
-        return playlistSelect;
-    }, [playlistSelect, search]);
+    const firstOtherIndex = filteredItems.findIndex((item) => !isOwnPlaylist(item, username));
 
     const getSongsByAlbum = useCallback(
         async (albumId: string) => {
@@ -451,44 +458,55 @@ export const AddToPlaylistContextModal = ({
                         <Table styles={{ td: { padding: 'var(--theme-spacing-sm)' } }}>
                             <Table.Tbody>
                                 {filteredItems.map((item, index) => (
-                                    <Table.Tr
-                                        key={item.value}
-                                        onBlur={() => setFocusedRowIndex(null)}
-                                        onClick={() => handleSelectItem(item)}
-                                        onFocus={() => setFocusedRowIndex(index)}
-                                        onKeyDown={(e) => handleKeyDown(e, index, item)}
-                                        ref={setRowRef(index)}
-                                        role="button"
-                                        style={{
-                                            background:
-                                                focusedRowIndex === index
-                                                    ? 'var(--theme-colors-surface)'
-                                                    : 'transparent',
-                                            cursor: 'pointer',
-                                            outline: 'none',
-                                        }}
-                                        tabIndex={index === 0 ? 0 : -1}
-                                    >
-                                        <Table.Td w={10}>
-                                            <Checkbox
-                                                checked={form.values.selectedPlaylistIds.includes(
-                                                    item.value,
-                                                )}
-                                                onChange={(event) => {
-                                                    handleCheckboxChange(
+                                    <Fragment key={item.value}>
+                                        {index === firstOtherIndex && (
+                                            <Table.Tr>
+                                                <Table.Td colSpan={2}>
+                                                    <Text isMuted size="sm">
+                                                        {t('page.sidebar.shared')}
+                                                    </Text>
+                                                </Table.Td>
+                                            </Table.Tr>
+                                        )}
+                                        <Table.Tr
+                                            key={item.value}
+                                            onBlur={() => setFocusedRowIndex(null)}
+                                            onClick={() => handleSelectItem(item)}
+                                            onFocus={() => setFocusedRowIndex(index)}
+                                            onKeyDown={(e) => handleKeyDown(e, index, item)}
+                                            ref={setRowRef(index)}
+                                            role="button"
+                                            style={{
+                                                background:
+                                                    focusedRowIndex === index
+                                                        ? 'var(--theme-colors-surface)'
+                                                        : 'transparent',
+                                                cursor: 'pointer',
+                                                outline: 'none',
+                                            }}
+                                            tabIndex={index === 0 ? 0 : -1}
+                                        >
+                                            <Table.Td w={10}>
+                                                <Checkbox
+                                                    checked={form.values.selectedPlaylistIds.includes(
                                                         item.value,
-                                                        event.target.checked,
-                                                    );
-                                                    event.preventDefault();
-                                                }}
-                                                onClick={(e) => e.stopPropagation()}
-                                                tabIndex={-1}
-                                            />
-                                        </Table.Td>
-                                        <Table.Td style={{ maxWidth: 0, width: '100%' }}>
-                                            <PlaylistTableItem item={item} />
-                                        </Table.Td>
-                                    </Table.Tr>
+                                                    )}
+                                                    onChange={(event) => {
+                                                        handleCheckboxChange(
+                                                            item.value,
+                                                            event.target.checked,
+                                                        );
+                                                        event.preventDefault();
+                                                    }}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    tabIndex={-1}
+                                                />
+                                            </Table.Td>
+                                            <Table.Td style={{ maxWidth: 0, width: '100%' }}>
+                                                <PlaylistTableItem item={item} />
+                                            </Table.Td>
+                                        </Table.Tr>
+                                    </Fragment>
                                 ))}
                             </Table.Tbody>
                         </Table>

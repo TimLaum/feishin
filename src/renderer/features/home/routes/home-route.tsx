@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useGridCarouselContainerQuery } from '/@/renderer/components/grid-carousel/grid-carousel-v2';
@@ -10,6 +10,7 @@ import { FeaturedGenres } from '/@/renderer/features/home/components/featured-ge
 import { PlaylistInfiniteCarousel } from '/@/renderer/features/home/components/playlist-infinite-carousel';
 import { OfflineHome } from '/@/renderer/features/offline/components/offline-home';
 import { useIsOffline } from '/@/renderer/features/offline/hooks/use-is-offline';
+import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
 import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
@@ -36,10 +37,11 @@ import {
 } from '/@/shared/types/domain-types';
 import { Platform } from '/@/shared/types/types';
 
-// Fork : playlists générées chaque jour par mixes.py sur le NAS (« Mix du jour » en premier)
-const selectMixes = (playlists: Playlist[]) =>
+// Fork : playlists générées chaque jour par mixes.py sur le NAS (« Mix du jour » en premier),
+// seulement celles du compte connecté : ce sont ses goûts, pas ceux des autres
+const selectMixes = (username: string) => (playlists: Playlist[]) =>
     playlists
-        .filter((playlist) => playlist.name.startsWith('Mix '))
+        .filter((playlist) => playlist.name.startsWith('Mix ') && isOwnPlaylist(playlist, username))
         .sort((a, b) =>
             a.name === 'Mix du jour'
                 ? -1
@@ -52,6 +54,7 @@ const HomeRoute = () => {
     const { t } = useTranslation();
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const server = useCurrentServer();
+    const mixesSelect = useMemo(() => selectMixes(server.username), [server.username]);
     const { windowBarStyle } = useWindowSettings();
     const homeFeature = useHomeFeature();
     const homeFeatureStyle = useHomeFeatureStyle();
@@ -163,7 +166,7 @@ const HomeRoute = () => {
                                         enableRefresh
                                         itemLimit={200}
                                         key="home-mixes"
-                                        select={selectMixes}
+                                        select={mixesSelect}
                                         title={t('page.home.mixes')}
                                     />
                                 );

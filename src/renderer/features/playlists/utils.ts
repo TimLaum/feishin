@@ -1,10 +1,15 @@
 import { nanoid } from 'nanoid/non-secure';
 
 import { NDSongQueryFields } from '/@/shared/api/navidrome/navidrome-types';
-import { Album, LibraryItem, Song } from '/@/shared/types/domain-types';
+import { Album, LibraryItem, Playlist, Song } from '/@/shared/types/domain-types';
 import { QueryBuilderGroup } from '/@/shared/types/types';
 
 export type PlaylistAlbumRow = Album & { _playlistSongs?: Song[] };
+
+// Fork : un admin Navidrome voit aussi les playlists privées des autres comptes,
+// on met donc celles du compte connecté d'abord (même règle que la barre latérale)
+export const isOwnPlaylist = (playlist: Playlist, username?: string) =>
+    !playlist.owner || playlist.owner === username;
 
 export function playlistSongsToAlbums(songs: Song[]): PlaylistAlbumRow[] {
     if (songs.length === 0) return [];
