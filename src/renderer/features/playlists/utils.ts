@@ -11,6 +11,13 @@ export type PlaylistAlbumRow = Album & { _playlistSongs?: Song[] };
 export const isOwnPlaylist = (playlist: Playlist, username?: string) =>
     !playlist.owner || playlist.owner === username;
 
+// Fork : mixes régénérés chaque jour par mixes.py sur le NAS (repère : le commentaire
+// « … Renouvelé chaque jour » que pose le script). Montrés sur l'accueil seulement :
+// y ajouter des titres ne sert à rien, ils sont remplacés au passage suivant.
+export const isDailyMix = (playlist: Playlist) =>
+    playlist.name.startsWith('Mix ') &&
+    Boolean(playlist.description?.includes('Renouvelé chaque jour'));
+
 export const sortPlaylistsByOwner = <T extends Playlist>(playlists: T[], username?: string) => [
     ...playlists.filter((p) => isOwnPlaylist(p, username)),
     // sort est stable : l'ordre d'origine (alphabétique) est gardé dans chaque groupe

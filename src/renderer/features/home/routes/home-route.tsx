@@ -10,7 +10,7 @@ import { FeaturedGenres } from '/@/renderer/features/home/components/featured-ge
 import { PlaylistInfiniteCarousel } from '/@/renderer/features/home/components/playlist-infinite-carousel';
 import { OfflineHome } from '/@/renderer/features/offline/components/offline-home';
 import { useIsOffline } from '/@/renderer/features/offline/hooks/use-is-offline';
-import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
+import { isDailyMix, isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
 import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
@@ -41,7 +41,7 @@ import { Platform } from '/@/shared/types/types';
 // seulement celles du compte connecté : ce sont ses goûts, pas ceux des autres
 const selectMixes = (username: string) => (playlists: Playlist[]) =>
     playlists
-        .filter((playlist) => playlist.name.startsWith('Mix ') && isOwnPlaylist(playlist, username))
+        .filter((playlist) => isDailyMix(playlist) && isOwnPlaylist(playlist, username))
         .sort((a, b) =>
             a.name === 'Mix du jour'
                 ? -1

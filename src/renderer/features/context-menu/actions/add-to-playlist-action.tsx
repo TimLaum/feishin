@@ -16,7 +16,11 @@ import {
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { useRecentPlaylists } from '/@/renderer/features/playlists/hooks/use-recent-playlists';
 import { useAddToPlaylist } from '/@/renderer/features/playlists/mutations/add-to-playlist-mutation';
-import { sortPlaylistsByOwner, startsOwnerGroup } from '/@/renderer/features/playlists/utils';
+import {
+    isDailyMix,
+    sortPlaylistsByOwner,
+    startsOwnerGroup,
+} from '/@/renderer/features/playlists/utils';
 import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
@@ -59,7 +63,10 @@ export const AddToPlaylistAction = ({ items, itemType }: AddToPlaylistActionProp
 
     const { recentPlaylistId } = useRecentPlaylists(serverId);
 
-    const playlists = playlistsQuery.data?.items;
+    const playlists = useMemo(
+        () => playlistsQuery.data?.items.filter((p) => !isDailyMix(p)),
+        [playlistsQuery.data?.items],
+    );
 
     const fuse = useMemo(() => {
         if (!playlists) return null;

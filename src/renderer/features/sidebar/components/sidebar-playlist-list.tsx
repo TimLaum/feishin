@@ -20,7 +20,7 @@ import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { openCreatePlaylistModal } from '/@/renderer/features/playlists/components/create-playlist-form';
 import { useIsMutatingSidebarPlaylistFolderMove } from '/@/renderer/features/playlists/mutations/sidebar-playlist-folder-move-mutation';
-import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
+import { isDailyMix, isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { ItemRowPlayControls } from '/@/renderer/features/shared/components/item-row-play-controls';
 import {
     collectFolderPaths,
@@ -498,6 +498,7 @@ export const SidebarPlaylistList = () => {
             ) {
                 continue;
             }
+            if (isDailyMix(playlist)) continue;
             if (!playlist.owner || playlist.owner === server.username) {
                 // Filter out playlists that match the regex
                 if (regex && regex.test(playlist.name)) {
@@ -718,7 +719,7 @@ export const SidebarSharedPlaylistList = () => {
             Array.from(
                 new Set(
                     (playlistsQuery.data?.items ?? [])
-                        .filter((p) => !isOwnPlaylist(p, server?.username))
+                        .filter((p) => !isOwnPlaylist(p, server?.username) && !isDailyMix(p))
                         .map((p) => p.owner as string),
                 ),
             ).sort((a, b) => a.localeCompare(b)),
@@ -799,7 +800,7 @@ const SidebarOwnerPlaylistList = ({ owner }: { owner: string }) => {
         const sharedPlaylistItems: Array<Playlist> = [];
 
         for (const playlist of playlistsQuery.data?.items ?? []) {
-            if (playlist.owner === owner) {
+            if (playlist.owner === owner && !isDailyMix(playlist)) {
                 // Filter out playlists that match the regex
                 if (regex && regex.test(playlist.name)) {
                     continue;
