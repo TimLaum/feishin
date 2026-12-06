@@ -1,7 +1,7 @@
 import { Progress, SegmentedControl, Select } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import formatDuration from 'format-duration';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     RiArrowDownSLine,
     RiArrowUpSLine,
@@ -28,6 +28,9 @@ import { SelectionCheckbox } from './selection-checkbox';
 import { WebDownloadsPanel } from './web-downloads-panel';
 import styles from './web-search.module.css';
 
+import { api } from '/@/renderer/api';
+import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
+import { useCurrentServerId } from '/@/renderer/store';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Center } from '/@/shared/components/center/center';
@@ -37,6 +40,7 @@ import { Stack } from '/@/shared/components/stack/stack';
 import { TextInput } from '/@/shared/components/text-input/text-input';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
 import { Text } from '/@/shared/components/text/text';
+import { LibraryItem } from '/@/shared/types/domain-types';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -130,7 +134,10 @@ const startDownload = async (result: WebSearchResult): Promise<DownloadResponse>
     return res.json();
 };
 
-const checkInLibrary = async (artist: string, title: string): Promise<{ exists: boolean }> => {
+const checkInLibrary = async (
+    artist: string,
+    title: string,
+): Promise<{ exists: boolean; song_id?: null | string }> => {
     const res = await nasFetch(
         `/check?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`,
     );
@@ -222,11 +229,33 @@ export const ResultRow = ({ isPlaying, noArtistLink, onPlay, rank, result }: Res
     }, [result, setDownload]);
 
     const isInLibrary = libraryCheck?.exists ?? false;
+    const librarySongId = libraryCheck?.song_id;
+    const serverId = useCurrentServerId();
+
+    // Menu habituel d'un titre (playlist, file, favori…) pour celui de la bibliothèque
+    const handleLibraryActions = useCallback(
+        async (e: MouseEvent<HTMLElement>) => {
+            if (!librarySongId || !serverId) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const song = await api.controller.getSongDetail({
+                apiClientProps: { serverId },
+                query: { id: librarySongId },
+            });
+            if (!song) return;
+            ContextMenuController.call({
+                cmd: { items: [song], type: LibraryItem.SONG },
+                event: e,
+            });
+        },
+        [librarySongId, serverId],
+    );
 
     return (
         <Group
             className={styles.selectable}
             gap="md"
+            onContextMenu={librarySongId ? handleLibraryActions : undefined}
             style={{
                 borderBottom: '1px solid var(--theme-colors-border)',
                 padding: '10px 16px',
@@ -338,6 +367,26 @@ export const ResultRow = ({ isPlaying, noArtistLink, onPlay, rank, result }: Res
                 <Badge color="green" size="xs" variant="light">
                     In library
                 </Badge>
+            )}
+            {librarySongId && (
+                <button
+                    onClick={handleLibraryActions}
+                    style={{
+                        alignItems: 'center',
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--theme-colors-foreground-muted)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexShrink: 0,
+                        justifyContent: 'center',
+                        padding: 4,
+                    }}
+                    title="Actions sur le titre de la bibliothèque"
+                    type="button"
+                >
+                    <RiArrowDownSLine size={18} />
+                </button>
             )}
 
             {/* Find similar */}
