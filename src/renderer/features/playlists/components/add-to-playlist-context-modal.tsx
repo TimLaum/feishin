@@ -17,7 +17,7 @@ import {
 } from '/@/renderer/features/player/utils';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { useAddToPlaylist } from '/@/renderer/features/playlists/mutations/add-to-playlist-mutation';
-import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
+import { sortPlaylistsByOwner, startsOwnerGroup } from '/@/renderer/features/playlists/utils';
 import { queryClient } from '/@/renderer/lib/react-query';
 import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
 import { formatDurationString } from '/@/renderer/utils';
@@ -113,14 +113,8 @@ export const AddToPlaylistContextModal = ({
                   item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
               )
             : playlistSelect;
-        // Celles du compte connecté d'abord, l'ordre alphabétique est conservé dans chaque groupe
-        return [
-            ...items.filter((item) => isOwnPlaylist(item, username)),
-            ...items.filter((item) => !isOwnPlaylist(item, username)),
-        ];
+        return sortPlaylistsByOwner(items, username);
     }, [playlistSelect, search, username]);
-
-    const firstOtherIndex = filteredItems.findIndex((item) => !isOwnPlaylist(item, username));
 
     const getSongsByAlbum = useCallback(
         async (albumId: string) => {
@@ -459,11 +453,13 @@ export const AddToPlaylistContextModal = ({
                             <Table.Tbody>
                                 {filteredItems.map((item, index) => (
                                     <Fragment key={item.value}>
-                                        {index === firstOtherIndex && (
+                                        {startsOwnerGroup(filteredItems, index, username) && (
                                             <Table.Tr>
                                                 <Table.Td colSpan={2}>
                                                     <Text isMuted size="sm">
-                                                        {t('page.sidebar.shared')}
+                                                        {t('page.sidebar.sharedBy', {
+                                                            owner: item.owner,
+                                                        })}
                                                     </Text>
                                                 </Table.Td>
                                             </Table.Tr>

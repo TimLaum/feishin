@@ -20,6 +20,7 @@ import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { openCreatePlaylistModal } from '/@/renderer/features/playlists/components/create-playlist-form';
 import { useIsMutatingSidebarPlaylistFolderMove } from '/@/renderer/features/playlists/mutations/sidebar-playlist-folder-move-mutation';
+import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
 import { ItemRowPlayControls } from '/@/renderer/features/shared/components/item-row-play-controls';
 import {
     collectFolderPaths,
@@ -69,7 +70,7 @@ const playlistRowDimVariants = animationVariants.combine(animationVariants.fadeI
     hidden: { opacity: 0.5 },
 });
 
-const getPlaylistOrderKey = (serverId: string | undefined, scope: 'owned' | 'shared') => {
+const getPlaylistOrderKey = (serverId: string | undefined, scope: string) => {
     const sid = serverId || 'local';
     return `playlist_order:${sid}:${scope}`;
 };
@@ -699,7 +700,41 @@ export const SidebarPlaylistList = () => {
     );
 };
 
+// Fork : une section par autre compte (un admin Navidrome voit aussi leurs playlists privées)
 export const SidebarSharedPlaylistList = () => {
+    const server = useCurrentServer();
+    const playlistsQuery = useQuery(
+        playlistsQueries.list({
+            query: {
+                sortBy: PlaylistListSort.NAME,
+                sortOrder: SortOrder.ASC,
+                startIndex: 0,
+            },
+            serverId: server?.id,
+        }),
+    );
+    const owners = useMemo(
+        () =>
+            Array.from(
+                new Set(
+                    (playlistsQuery.data?.items ?? [])
+                        .filter((p) => !isOwnPlaylist(p, server?.username))
+                        .map((p) => p.owner as string),
+                ),
+            ).sort((a, b) => a.localeCompare(b)),
+        [playlistsQuery.data?.items, server?.username],
+    );
+
+    return (
+        <>
+            {owners.map((owner) => (
+                <SidebarOwnerPlaylistList key={owner} owner={owner} />
+            ))}
+        </>
+    );
+};
+
+const SidebarOwnerPlaylistList = ({ owner }: { owner: string }) => {
     const player = usePlayer();
     const { t } = useTranslation();
     const server = useCurrentServer();
@@ -742,7 +777,7 @@ export const SidebarSharedPlaylistList = () => {
 
     const [playlistOrder, setPlaylistOrder] = useLocalStorage<string[]>({
         defaultValue: [],
-        key: getPlaylistOrderKey(server.id, 'shared'),
+        key: getPlaylistOrderKey(server.id, `shared:${owner}`),
     });
 
     const playlistItems = useMemo(() => {
@@ -764,7 +799,7 @@ export const SidebarSharedPlaylistList = () => {
         const sharedPlaylistItems: Array<Playlist> = [];
 
         for (const playlist of playlistsQuery.data?.items ?? []) {
-            if (playlist.owner && playlist.owner !== server.username) {
+            if (playlist.owner === owner) {
                 // Filter out playlists that match the regex
                 if (regex && regex.test(playlist.name)) {
                     continue;
@@ -795,6 +830,7 @@ export const SidebarSharedPlaylistList = () => {
         sidebarPlaylistSorting,
         playlistOrder,
         filterRegex,
+        owner,
     ]);
 
     const handleReorder = (
@@ -852,7 +888,7 @@ export const SidebarSharedPlaylistList = () => {
     }
 
     return (
-        <Accordion.Item value="shared-playlists">
+        <Accordion.Item value={`shared-playlists-${owner}`}>
             <Accordion.Control component="motion.div" role="button" style={{ userSelect: 'none' }}>
                 <Group gap="xs" style={{ minWidth: 0 }} wrap="nowrap">
                     {inNavigation && (
@@ -866,7 +902,9 @@ export const SidebarSharedPlaylistList = () => {
                         />
                     )}
                     <Text className={styles.name} fw={500} variant="secondary">
-                        {inNavigation ? navigation.currentName : t('page.sidebar.shared')}
+                        {inNavigation
+                            ? navigation.currentName
+                            : t('page.sidebar.sharedBy', { owner })}
                     </Text>
                 </Group>
             </Accordion.Control>

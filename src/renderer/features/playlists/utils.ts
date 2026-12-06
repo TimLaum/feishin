@@ -6,10 +6,23 @@ import { QueryBuilderGroup } from '/@/shared/types/types';
 
 export type PlaylistAlbumRow = Album & { _playlistSongs?: Song[] };
 
-// Fork : un admin Navidrome voit aussi les playlists privées des autres comptes,
-// on met donc celles du compte connecté d'abord (même règle que la barre latérale)
+// Fork : un admin Navidrome voit aussi les playlists privées des autres comptes. On montre
+// celles du compte connecté d'abord, puis celles de chaque autre compte, groupées par propriétaire
 export const isOwnPlaylist = (playlist: Playlist, username?: string) =>
     !playlist.owner || playlist.owner === username;
+
+export const sortPlaylistsByOwner = <T extends Playlist>(playlists: T[], username?: string) => [
+    ...playlists.filter((p) => isOwnPlaylist(p, username)),
+    // sort est stable : l'ordre d'origine (alphabétique) est gardé dans chaque groupe
+    ...playlists
+        .filter((p) => !isOwnPlaylist(p, username))
+        .sort((a, b) => (a.owner ?? '').localeCompare(b.owner ?? '')),
+];
+
+/** Première playlist d'un autre compte, dans une liste triée par sortPlaylistsByOwner */
+export const startsOwnerGroup = (playlists: Playlist[], index: number, username?: string) =>
+    !isOwnPlaylist(playlists[index], username) &&
+    (index === 0 || playlists[index - 1].owner !== playlists[index].owner);
 
 export function playlistSongsToAlbums(songs: Song[]): PlaylistAlbumRow[] {
     if (songs.length === 0) return [];

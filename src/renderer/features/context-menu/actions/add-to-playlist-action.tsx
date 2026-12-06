@@ -1,7 +1,7 @@
 import { openContextModal } from '@mantine/modals';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Fuse from 'fuse.js';
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '/@/renderer/api';
@@ -16,7 +16,7 @@ import {
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { useRecentPlaylists } from '/@/renderer/features/playlists/hooks/use-recent-playlists';
 import { useAddToPlaylist } from '/@/renderer/features/playlists/mutations/add-to-playlist-mutation';
-import { isOwnPlaylist } from '/@/renderer/features/playlists/utils';
+import { sortPlaylistsByOwner, startsOwnerGroup } from '/@/renderer/features/playlists/utils';
 import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
@@ -102,10 +102,10 @@ export const AddToPlaylistAction = ({ items, itemType }: AddToPlaylistActionProp
         return recentPlaylistId ? filtered.filter((p) => p.id !== recentPlaylistId) : filtered;
     }, [playlists, searchTerm, fuse, recentPlaylistId]);
 
-    const [ownPlaylists, otherPlaylists] = useMemo(() => {
-        const own = filteredPlaylists.filter((p) => isOwnPlaylist(p, server?.username));
-        return [own, filteredPlaylists.filter((p) => !own.includes(p))];
-    }, [filteredPlaylists, server?.username]);
+    const sortedPlaylists = useMemo(
+        () => sortPlaylistsByOwner(filteredPlaylists, server?.username),
+        [filteredPlaylists, server?.username],
+    );
 
     const getSongsByAlbum = useCallback(
         async (albumId: string) => {
@@ -419,27 +419,22 @@ export const AddToPlaylistAction = ({ items, itemType }: AddToPlaylistActionProp
                 {filteredPlaylists.length === 0 && !playlistsQuery.isLoading && (
                     <ContextMenu.Item disabled>{t('common.noResultsFromQuery')}</ContextMenu.Item>
                 )}
-                {ownPlaylists.map((playlist) => (
-                    <ContextMenu.Item
-                        key={playlist.id}
-                        onSelect={() => handleAddToPlaylist(playlist.id, playlist.name)}
-                    >
-                        {playlist.name}
-                    </ContextMenu.Item>
-                ))}
-                {otherPlaylists.length > 0 && (
-                    <>
-                        {ownPlaylists.length > 0 && <ContextMenu.Divider />}
-                        <ContextMenu.Label>{t('page.sidebar.shared')}</ContextMenu.Label>
-                    </>
-                )}
-                {otherPlaylists.map((playlist) => (
-                    <ContextMenu.Item
-                        key={playlist.id}
-                        onSelect={() => handleAddToPlaylist(playlist.id, playlist.name)}
-                    >
-                        {playlist.name} · {playlist.owner}
-                    </ContextMenu.Item>
+                {sortedPlaylists.map((playlist, index) => (
+                    <Fragment key={playlist.id}>
+                        {startsOwnerGroup(sortedPlaylists, index, server?.username) && (
+                            <>
+                                {index > 0 && <ContextMenu.Divider />}
+                                <ContextMenu.Label>
+                                    {t('page.sidebar.sharedBy', { owner: playlist.owner })}
+                                </ContextMenu.Label>
+                            </>
+                        )}
+                        <ContextMenu.Item
+                            onSelect={() => handleAddToPlaylist(playlist.id, playlist.name)}
+                        >
+                            {playlist.name}
+                        </ContextMenu.Item>
+                    </Fragment>
                 ))}
             </ContextMenu.SubmenuContent>
         </ContextMenu.Submenu>

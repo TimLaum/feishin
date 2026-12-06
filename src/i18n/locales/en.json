@@ -800,6 +800,7 @@
             "search": "Search",
             "settings": "Settings",
             "shared": "Shared Playlists",
+            "sharedBy": "{{owner}}'s playlists",
             "tracks": "Tracks",
             "webSearch": "web search"
         },

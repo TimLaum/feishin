@@ -339,6 +339,7 @@
             "artists": "Artistes",
             "albumArtists": "Artistes d'albums",
             "shared": "Listes de lecture partagées",
+            "sharedBy": "Listes de lecture de {{owner}}",
             "myLibrary": "Bibliothèque",
             "favorites": "Favoris",
             "radio": "Stations radio",
