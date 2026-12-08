@@ -114,17 +114,20 @@ export const useMediaSession = () => {
 
         mediaSession.setActionHandler('nexttrack', handleNextTrack);
 
-        mediaSession.setActionHandler('pause', () => {
+        const handlePause = () => {
             playerRef.current.mediaPause();
-        });
+        };
 
-        mediaSession.setActionHandler('play', () => {
+        const handlePlay = () => {
             playerRef.current.mediaPlay();
-        });
+        };
+
+        mediaSession.setActionHandler('pause', handlePause);
+        mediaSession.setActionHandler('play', handlePlay);
 
         mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
 
-        mediaSession.setActionHandler('seekto', (e) => {
+        const handleSeekTo = (e: MediaSessionActionDetails) => {
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
                 return;
             }
@@ -135,19 +138,27 @@ export const useMediaSession = () => {
                 const currentTimestamp = useTimestampStoreBase.getState().timestamp;
                 playerRef.current.mediaSeekToTimestamp(currentTimestamp + e.seekOffset);
             }
-        });
+        };
 
-        mediaSession.setActionHandler('stop', () => {
+        const handleStop = () => {
             playerRef.current.mediaStop();
-        });
+        };
+
+        mediaSession.setActionHandler('seekto', handleSeekTo);
+        mediaSession.setActionHandler('stop', handleStop);
 
         // iOS affiche ±10 s (commandes par défaut) à la place de suivant/précédent. Il ignore
         // les gestionnaires posés avant que l'élément <audio> devienne « en cours de lecture » :
-        // on les réaffirme à chaque `playing`, sans seekbackward/seekforward.
+        // on les réaffirme TOUS à chaque `playing` (sinon le curseur seekto est ignoré),
+        // sans seekbackward/seekforward.
         if (isIOS) {
             const reassertTrackControls = () => {
                 mediaSession.setActionHandler('seekbackward', null);
                 mediaSession.setActionHandler('seekforward', null);
+                mediaSession.setActionHandler('play', handlePlay);
+                mediaSession.setActionHandler('pause', handlePause);
+                mediaSession.setActionHandler('seekto', handleSeekTo);
+                mediaSession.setActionHandler('stop', handleStop);
                 mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
                 mediaSession.setActionHandler('nexttrack', handleNextTrack);
             };

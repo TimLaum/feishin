@@ -403,18 +403,19 @@ const MobilePlayerContainer = memo(
 
 MobilePlayerContainer.displayName = 'MobilePlayerContainer';
 
+// Durées et courbe des feuilles iOS ; la fermeture est plus rapide que l'ouverture
 const mobileContainerVariants: Variants = {
     closed: {
         transition: {
-            duration: 0.5,
-            ease: 'easeInOut',
+            duration: 0.22,
+            ease: 'easeIn',
         },
         y: '100%',
     },
     open: {
         transition: {
-            duration: 0.5,
-            ease: 'easeInOut',
+            duration: 0.32,
+            ease: [0.32, 0.72, 0, 1],
         },
         y: 0,
     },

@@ -13,7 +13,11 @@
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+
+    /* Appui long = menu contextuel de l'app, pas l'aperçu de lien ni la sélection d'iOS */
+    user-select: none;
     background: var(--theme-colors-background);
+    -webkit-touch-callout: none;
 }
 
 .windows,
