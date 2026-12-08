@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { useEffect, useMemo, useRef } from 'react';
 
 import i18n from '/@/i18n/i18n';
@@ -14,7 +15,8 @@ import {
 import { toast } from '/@/shared/components/toast/toast';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
-const MAX_CONCURRENT_DOWNLOADS = 2;
+// Web (iPhone) : un titre à la fois, pour la mémoire et la bande passante
+const MAX_CONCURRENT_DOWNLOADS = isElectron() ? 2 : 1;
 
 /**
  * Monté au niveau du layout : fait avancer la file de téléchargements
