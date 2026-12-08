@@ -96,13 +96,23 @@ export const useMediaSession = () => {
             return;
         }
 
-        mediaSession.setActionHandler('nexttrack', () => {
+        const handleNextTrack = () => {
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
                 return;
             }
 
             playerRef.current.mediaNext(false);
-        });
+        };
+
+        const handlePreviousTrack = () => {
+            if (isRadioActiveRef.current && isRadioPlayingRef.current) {
+                return;
+            }
+
+            playerRef.current.mediaPrevious(false);
+        };
+
+        mediaSession.setActionHandler('nexttrack', handleNextTrack);
 
         mediaSession.setActionHandler('pause', () => {
             playerRef.current.mediaPause();
@@ -112,13 +122,7 @@ export const useMediaSession = () => {
             playerRef.current.mediaPlay();
         });
 
-        mediaSession.setActionHandler('previoustrack', () => {
-            if (isRadioActiveRef.current && isRadioPlayingRef.current) {
-                return;
-            }
-
-            playerRef.current.mediaPrevious(false);
-        });
+        mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
 
         mediaSession.setActionHandler('seekto', (e) => {
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
@@ -137,15 +141,21 @@ export const useMediaSession = () => {
             playerRef.current.mediaStop();
         });
 
-        // iOS affiche ±10 s (commandes par défaut) à la place de suivant/précédent. WebKit ne
-        // retire une commande que si l'action avait un gestionnaire : on en pose un puis on
-        // l'enlève, un simple null sur une action jamais déclarée ne fait rien.
+        // iOS affiche ±10 s (commandes par défaut) à la place de suivant/précédent. Il ignore
+        // les gestionnaires posés avant que l'élément <audio> devienne « en cours de lecture » :
+        // on les réaffirme à chaque `playing`, sans seekbackward/seekforward.
         if (isIOS) {
-            for (const action of ['seekbackward', 'seekforward'] as const) {
-                mediaSession.setActionHandler(action, () => {});
-                mediaSession.setActionHandler(action, null);
-            }
+            const reassertTrackControls = () => {
+                mediaSession.setActionHandler('seekbackward', null);
+                mediaSession.setActionHandler('seekforward', null);
+                mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
+                mediaSession.setActionHandler('nexttrack', handleNextTrack);
+            };
+            reassertTrackControls();
+            document.addEventListener('playing', reassertTrackControls, true);
+
             return () => {
+                document.removeEventListener('playing', reassertTrackControls, true);
                 mediaSession.setActionHandler('nexttrack', null);
                 mediaSession.setActionHandler('pause', null);
                 mediaSession.setActionHandler('play', null);

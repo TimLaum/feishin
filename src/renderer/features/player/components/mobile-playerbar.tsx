@@ -72,7 +72,11 @@ export const MobilePlayerbar = () => {
     const stopPropagation = (e?: MouseEvent) => e?.stopPropagation();
 
     return (
-        <div className={clsx(styles.container, PlaybackSelectors.mediaPlayer)}>
+        // Toucher n'importe où sur la barre ouvre le lecteur ; boutons et liens stoppent la propagation
+        <div
+            className={clsx(styles.container, PlaybackSelectors.mediaPlayer)}
+            onClick={currentSong?.id ? handleToggleFullScreenPlayer : undefined}
+        >
             <div className={styles.contentWrapper}>
                 <LayoutGroup>
                     <AnimatePresence initial={false} mode="popLayout">

@@ -1664,3 +1664,17 @@ box-shadow:0 0 0 4px color-mix(in srgb, var(--fluentshin-accent) 24%, transparen
 letter-spacing:-0.02em;
 font-weight:800;
 }
+
+/* Fork : en mise en page mobile, pas de lecteur flottant ni de hauteurs de bureau.
+   Le lecteur fixe recouvrait la barre d onglets, et les zones de défilement à 100vh - 114px
+   dépassaient la place disponible : la page défilait de l excédent sans son contenu. */
+#mobile-layout #player-bar {
+position:relative;
+inset:auto;
+height:auto;
+border-radius:0;
+box-shadow:none;
+}
+#mobile-layout .fs-native-scroll-area-module-scroll-area {
+height:100% !important;
+}
