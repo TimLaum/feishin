@@ -47,6 +47,9 @@ import {
 import { DragOperation, DragTarget } from '/@/shared/types/drag-and-drop';
 import { stringToColor } from '/@/shared/utils/string-to-color';
 
+// Sur écran tactile, un mouseenter qui modifie le DOM avale le premier toucher (iOS)
+const canHover = () => window.matchMedia('(hover: hover)').matches;
+
 export type DataRow = {
     align?: 'center' | 'end' | 'start';
     format: (
@@ -218,7 +221,7 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
     const [showControls, setShowControls] = useState(false);
 
     const handleMouseEnter = () => {
-        if (withControls) {
+        if (withControls && canHover()) {
             setShowControls(true);
         }
     };
@@ -357,7 +360,7 @@ const CompactItemCardImageArea = memo(function CompactItemCardImageArea({
     const [showControls, setShowControls] = useState(false);
 
     const handleMouseEnter = () => {
-        if (withControls) {
+        if (withControls && canHover()) {
             setShowControls(true);
         }
     };

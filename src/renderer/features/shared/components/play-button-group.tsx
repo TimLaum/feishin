@@ -253,15 +253,18 @@ const getPositionStyles = (
     const gap = 8;
 
     switch (position) {
-        case 'bottom':
+        case 'bottom': {
+            const center = triggerRect.left + triggerRect.width / 2;
             return {
                 height: '64px',
-                left: triggerRect.left + triggerRect.width / 2,
+                left: center,
                 position: 'fixed' as const,
                 top: triggerRect.bottom + gap,
-                transform: 'translateX(-50%)',
+                // Centré sous le bouton sans sortir de l'écran (bouton collé au bord sur mobile)
+                transform: `translateX(min(max(-50%, ${gap - center}px), calc(${window.innerWidth - gap - center}px - 100%)))`,
                 zIndex: 1000,
             };
+        }
         case 'left':
             return {
                 height: '64px',
