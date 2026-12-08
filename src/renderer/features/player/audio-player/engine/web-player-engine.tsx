@@ -35,6 +35,10 @@ interface WebPlayerEngineProps {
     playerRef: RefObject<null | WebPlayerEngineHandle>;
     playerStatus: PlayerStatus;
     preservesPitch: boolean;
+    // iOS : un seul élément <audio> qui change de source au lieu d'en alterner deux.
+    // L'écran verrouillé reste lié au premier élément joué ; alterner désynchronise
+    // ses boutons (titre, position, lecture/pause). Pas d'enchaînement sans blanc.
+    singleElement?: boolean;
     speed?: number;
     src1: string | undefined;
     src2: string | undefined;
@@ -75,6 +79,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         playerRef,
         playerStatus,
         preservesPitch,
+        singleElement = false,
         speed,
         src1,
         src2,
@@ -83,6 +88,8 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
     const player1Ref = useRef<null | ReactPlayer>(null);
     const player2Ref = useRef<null | ReactPlayer>(null);
+    // En mode un seul élément, les deux emplacements désignent le même lecteur
+    const slot2Ref = singleElement ? player1Ref : player2Ref;
     const networkRetryCount1 = useRef(0);
     const networkRetryCount2 = useRef(0);
     const [ReactPlayerComponent, setReactPlayerComponent] = useState<any>(null);
@@ -125,15 +132,15 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         },
         pause() {
             player1Ref.current?.getInternalPlayer()?.pause();
-            player2Ref.current?.getInternalPlayer()?.pause();
+            slot2Ref.current?.getInternalPlayer()?.pause();
         },
         play() {
             player1Ref.current?.getInternalPlayer()?.pause();
-            player2Ref.current?.getInternalPlayer()?.pause();
+            slot2Ref.current?.getInternalPlayer()?.pause();
             if (playerNum === 1) {
                 player1Ref.current?.getInternalPlayer()?.play();
             } else {
-                player2Ref.current?.getInternalPlayer()?.play();
+                slot2Ref.current?.getInternalPlayer()?.play();
             }
         },
         player1() {
@@ -144,7 +151,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         },
         player2() {
             return {
-                ref: player2Ref?.current,
+                ref: slot2Ref?.current,
                 setVolume: (volume: number) => setInternalVolume2(normalizeVolume(volume)),
             };
         },
@@ -157,7 +164,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
             playerNum === 1
                 ? player1Ref.current?.seekTo(seekTo, type)
-                : player2Ref.current?.seekTo(seekTo, type);
+                : slot2Ref.current?.seekTo(seekTo, type);
         },
         setVolume(volume: number) {
             setInternalVolume1(normalizeVolume(volume));
@@ -176,8 +183,8 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
     const pauseBothPlayers = useCallback(() => {
         player1Ref.current?.getInternalPlayer()?.pause();
-        player2Ref.current?.getInternalPlayer()?.pause();
-    }, []);
+        slot2Ref.current?.getInternalPlayer()?.pause();
+    }, [slot2Ref]);
 
     const mediaErrorLabel = (code: number | undefined) => {
         switch (code) {
@@ -275,7 +282,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             pauseBothPlayers();
             return;
         }
-        if (isTransitioning) {
+        if (isTransitioning || singleElement) {
             return;
         }
         if (playerNum === 1) {
@@ -283,7 +290,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         } else {
             player1Ref.current?.getInternalPlayer()?.pause();
         }
-    }, [isTransitioning, playerNum, playerStatus, pauseBothPlayers]);
+    }, [isTransitioning, playerNum, playerStatus, pauseBothPlayers, singleElement]);
 
     useEffect(() => {
         const player1 = player1Ref.current?.getInternalPlayer();
@@ -320,6 +327,44 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
     if (isLoading || !ReactPlayerComponent) {
         return <div id="web-player-engine" style={{ display: 'none' }} />;
+    }
+
+    if (singleElement) {
+        const isFirst = playerNum === 1;
+        const src = isFirst ? src1 : src2;
+        const loop = isFirst ? loopPlayer1 : loopPlayer2;
+        const onEnded = isFirst ? onEndedPlayer1 : onEndedPlayer2;
+
+        return (
+            <div id="web-player-engine" style={{ display: 'none' }}>
+                <ReactPlayerComponent
+                    config={{
+                        file: { attributes: { crossOrigin: 'anonymous' }, forceAudio: true },
+                    }}
+                    controls={false}
+                    height={0}
+                    id="web-player-1"
+                    loop={loop}
+                    muted={isMuted}
+                    onEnded={src && !loop ? () => onEnded() : undefined}
+                    onError={handleOnError(
+                        player1Ref,
+                        () => onEnded(),
+                        onErrorPause,
+                        networkRetryCount1,
+                    )}
+                    onProgress={isFirst ? onProgressPlayer1 : onProgressPlayer2}
+                    onReady={isFirst ? handleOnReadyPlayer1 : handleOnReadyPlayer2}
+                    playbackRate={speed || 1}
+                    playing={playerStatus === PlayerStatus.PLAYING}
+                    progressInterval={250}
+                    ref={player1Ref}
+                    url={src || EMPTY_SOURCE}
+                    volume={isFirst ? volume1 : volume2}
+                    width={0}
+                />
+            </div>
+        );
     }
 
     return (

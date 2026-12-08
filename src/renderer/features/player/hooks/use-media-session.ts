@@ -18,16 +18,11 @@ import {
     useSkipButtons,
     useTimestampStoreBase,
 } from '/@/renderer/store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { LibraryItem, QueueSong } from '/@/shared/types/domain-types';
 import { PlayerStatus, PlayerType } from '/@/shared/types/types';
 
 const mediaSession = navigator.mediaSession;
-
-// iOS remplace les boutons suivant/précédent de l'écran verrouillé par ±10 s dès que
-// seekbackward/seekforward existent : on ne les déclare pas sur iPhone/iPad.
-const isIOS =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
 export const useMediaSession = () => {
     const { mediaSession: mediaSessionEnabled } = usePlaybackSettings();
@@ -142,7 +137,11 @@ export const useMediaSession = () => {
             playerRef.current.mediaStop();
         });
 
+        // iOS affiche ±10 s à la place de suivant/précédent tant que seekbackward/seekforward
+        // ne sont pas explicitement retirés (son comportement par défaut sur un <audio>)
         if (isIOS) {
+            mediaSession.setActionHandler('seekbackward', null);
+            mediaSession.setActionHandler('seekforward', null);
             return () => {
                 mediaSession.setActionHandler('nexttrack', null);
                 mediaSession.setActionHandler('pause', null);

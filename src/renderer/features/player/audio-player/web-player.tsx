@@ -27,12 +27,17 @@ import {
     usePlayerStoreBase,
     usePlayerVolume,
 } from '/@/renderer/store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { toast } from '/@/shared/components/toast/toast';
 import { QueueSong } from '/@/shared/types/domain-types';
 import { CrossfadeStyle, PlayerRepeat, PlayerStatus, PlayerStyle } from '/@/shared/types/types';
 
 const PLAY_PAUSE_FADE_DURATION = 300;
 const PLAY_PAUSE_FADE_INTERVAL = 10;
+
+// iOS : un seul élément <audio> (voir WebPlayerEngine.singleElement). Web Audio y est
+// ignoré : un même élément ne peut pas être branché deux fois sur l'AudioContext.
+const singleElement = isIOS;
 
 export function WebPlayer() {
     const playerRef = useRef<null | WebPlayerEngineHandle>(null);
@@ -42,7 +47,8 @@ export function WebPlayer() {
     const repeatOneProgressRef = useRef({ player1: 0, player2: 0 });
     const { mediaAutoNext, mediaPause, setTimestamp } = usePlayerActions();
     const playback = useMpvSettings();
-    const { webAudio } = useWebAudio();
+    const { webAudio: webAudioContext } = useWebAudio();
+    const webAudio = singleElement ? undefined : webAudioContext;
 
     const { crossfadeDuration, crossfadeStyle, speed, transitionType } = usePlayerProperties();
     const isMuted = usePlayerMuted();
@@ -151,6 +157,9 @@ export function WebPlayer() {
                 return;
             }
 
+            // Un seul élément : pas de second lecteur à préparer, le titre suivant part à la fin
+            if (singleElement) return;
+
             switch (transitionType) {
                 case PlayerStyle.CROSSFADE:
                     crossfadeHandler({
@@ -213,6 +222,8 @@ export function WebPlayer() {
                 handleRepeatOne(2, e.playedSeconds, getDuration(playerRef.current.player2().ref));
                 return;
             }
+
+            if (singleElement) return;
 
             switch (transitionType) {
                 case PlayerStyle.CROSSFADE:
@@ -616,6 +627,7 @@ export function WebPlayer() {
             playerRef={playerRef}
             playerStatus={localPlayerStatus}
             preservesPitch={preservePitch}
+            singleElement={singleElement}
             speed={speed}
             src1={player1Url}
             src2={player2Url}
