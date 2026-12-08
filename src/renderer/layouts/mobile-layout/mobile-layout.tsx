@@ -10,9 +10,9 @@ import { FullScreenVisualizer } from '/@/renderer/features/player/components/ful
 import { MobileFullscreenPlayer } from '/@/renderer/features/player/components/mobile-fullscreen-player';
 import { MobileSidebar } from '/@/renderer/features/sidebar/components/mobile-sidebar';
 import { PlayerBar } from '/@/renderer/layouts/default-layout/player-bar';
+import { MobileTabBar } from '/@/renderer/layouts/mobile-layout/mobile-tab-bar';
 import { WindowBar } from '/@/renderer/layouts/window-bar';
 import { useFullScreenPlayerOverlayState, useWindowBarStyle } from '/@/renderer/store';
-import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Drawer } from '/@/shared/components/drawer/drawer';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { useDisclosure } from '/@/shared/hooks/use-disclosure';
@@ -46,16 +46,7 @@ export const MobileLayout = ({ shell }: MobileLayoutProps) => {
                     </Suspense>
                 </main>
                 <PlayerBar />
-                {!shell && (
-                    <ActionIcon
-                        className={styles.drawerButton}
-                        icon="menu"
-                        onClick={openSidebar}
-                        size="lg"
-                        tooltip={{ label: 'Menu' }}
-                        variant="subtle"
-                    />
-                )}
+                {!shell && <MobileTabBar onOpenMenu={openSidebar} />}
             </div>
             {!shell && (
                 <Drawer

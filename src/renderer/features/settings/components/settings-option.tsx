@@ -31,15 +31,9 @@ export const SettingsOptions = memo(
                 <Group
                     className={indent ? styles.rowIndented : styles.row}
                     justify="space-between"
-                    wrap="nowrap"
+                    wrap="wrap"
                 >
-                    <Stack
-                        gap="xs"
-                        style={{
-                            display: 'flex',
-                            maxWidth: '50%',
-                        }}
-                    >
+                    <Stack className={styles.text} gap="xs">
                         <Group>
                             <Text isNoSelect size="md">
                                 {title}
@@ -59,7 +53,9 @@ export const SettingsOptions = memo(
                                 </Text>
                             ))}
                     </Stack>
-                    <Group justify="flex-end">{control}</Group>
+                    <Group className={styles.control} justify="flex-end">
+                        {control}
+                    </Group>
                 </Group>
             </>
         );

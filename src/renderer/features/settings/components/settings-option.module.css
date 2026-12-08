@@ -7,3 +7,20 @@
     margin-left: var(--theme-spacing-md);
     border-left: 2px solid var(--theme-colors-surface);
 }
+
+.text {
+    display: flex;
+    max-width: 50%;
+}
+
+/* Mobile : le texte prend la largeur ; un interrupteur reste à côté, un champ large passe dessous */
+@container (max-width: $mantine-breakpoint-sm) {
+    .text {
+        flex: 1 1 12rem;
+        max-width: none;
+    }
+
+    .control {
+        margin-left: auto;
+    }
+}

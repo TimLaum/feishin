@@ -645,6 +645,14 @@
             "trackCount_other": "{{count}} titres",
             "transcodeFormat": "Format de transcodage",
             "yourDownloads": "Tes téléchargements"
+        },
+        "mobileTabs": {
+            "home": "Accueil",
+            "search": "Recherche",
+            "playlists": "Playlists",
+            "download": "Télécharger",
+            "more": "Plus",
+            "label": "Navigation principale"
         }
     },
     "setting": {

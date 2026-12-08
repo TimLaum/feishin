@@ -4,9 +4,9 @@
     grid-template-areas:
         'window-bar'
         'main-content'
-        'player';
-    grid-template-rows: 0 calc(100vh - 90px) 90px;
-    grid-template-rows: 0 calc(100dvh - 90px) 90px;
+        'player'
+        'tab-bar';
+    grid-template-rows: 0 minmax(0, 1fr) 90px auto;
     grid-template-columns: 1fr;
     gap: 0;
     width: 100vw;
@@ -18,29 +18,15 @@
 
 .windows,
 .macos {
-    grid-template-rows: 30px calc(100vh - 120px) 90px;
-    grid-template-rows: 30px calc(100dvh - 120px) 90px;
-}
-
-/* Dans la barre du lecteur (centré sur ses 90 px), pour ne plus recouvrir le contenu.
-   Même z-index que la barre et placé après elle : au-dessus d'elle, sous le plein écran. */
-.drawer-button {
-    position: absolute;
-    bottom: 45px;
-    left: 0.5rem;
-    z-index: 200;
-    transform: translateY(50%);
-}
-
-@media (height < 192px) {
-    .drawer-button {
-        display: none;
-    }
+    grid-template-rows: 30px minmax(0, 1fr) 90px auto;
 }
 
 .main-content {
     position: relative;
     grid-area: main-content;
+
+    /* Encoche / barre d'état en PWA plein écran (viewport-fit=cover) */
+    padding-top: env(safe-area-inset-top);
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;

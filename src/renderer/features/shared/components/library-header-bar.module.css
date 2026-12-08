@@ -15,3 +15,11 @@
     align-items: center;
     justify-content: center;
 }
+
+/* Mobile : titres de page à taille de titre d'écran iOS, pas d'affiche */
+@container (max-width: $mantine-breakpoint-sm) {
+    .header-container :is(h1, h2) {
+        font-size: 1.75rem;
+        line-height: 1.2;
+    }
+}

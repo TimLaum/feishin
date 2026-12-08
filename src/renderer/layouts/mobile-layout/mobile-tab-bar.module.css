@@ -1,0 +1,35 @@
+/* Barre d'onglets mobile : cibles de 48 px minimum, au-dessus de la barre d'accueil iOS */
+.tab-bar {
+    display: grid;
+    grid-area: tab-bar;
+    grid-template-columns: repeat(5, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--theme-colors-background);
+    border-top: 1px solid var(--theme-colors-border);
+}
+
+.tab {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 4px 0;
+    font-size: 0.7rem;
+    color: var(--theme-colors-foreground-muted);
+    text-decoration: none;
+    touch-action: manipulation;
+    cursor: pointer;
+    background: none;
+    border: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tab:active {
+    opacity: 0.6;
+}
+
+.active {
+    color: var(--theme-colors-foreground);
+}
