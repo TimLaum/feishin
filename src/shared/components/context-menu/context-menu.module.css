@@ -105,3 +105,28 @@
 .max-height {
     max-height: 36rem;
 }
+
+/* Mobile : menus en feuille au bas de l écran (feuille d actions iOS). Les sous-menus se
+   posent par-dessus au lieu de s ouvrir sur le côté, où ils sortaient de l écran. */
+@media (width <= 768px) {
+    :global([data-radix-popper-content-wrapper]):has(> .content) {
+        position: fixed !important;
+        inset: auto 8px calc(8px + env(safe-area-inset-bottom)) !important;
+        min-width: 0 !important;
+        transform: none !important;
+    }
+
+    .content {
+        width: auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .item {
+        min-height: 44px;
+    }
+
+    .max-height {
+        max-height: 60dvh;
+    }
+}
