@@ -2,11 +2,28 @@ import { generatePath } from 'react-router';
 
 import i18n from '/@/i18n/i18n';
 import {
+    isOfflineActive,
     OFFLINE_PROTOCOL_PREFIX,
     OfflineEntry,
     OfflineSubscription,
+    useOfflineStoreBase,
 } from '/@/renderer/features/offline/store/offline-store';
 import { AppRoute } from '/@/renderer/router/routes';
+
+/**
+ * Hors connexion : jaquette locale d'un titre téléchargé portant cette image (le serveur est
+ * injoignable, ses URL de pochette ne répondent plus). Utilisé par item-image pour le lecteur.
+ */
+export const getOfflineCoverByImageId = (
+    imageId: string,
+    offline = isOfflineActive(),
+): string | undefined => {
+    if (!offline) return undefined;
+    const entry = Object.values(useOfflineStoreBase.getState().entries).find(
+        (candidate) => candidate.coverRelPath && candidate.song.imageId === imageId,
+    );
+    return entry ? entryCoverSrc(entry) : undefined;
+};
 
 /** Jaquette locale d'un titre téléchargé, avec repli sur l'URL serveur. */
 export const entryCoverSrc = (entry: OfflineEntry): string | undefined => {

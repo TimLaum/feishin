@@ -2,6 +2,8 @@ import { memo, useMemo } from 'react';
 import z from 'zod';
 
 import { api } from '/@/renderer/api';
+import { useIsOffline } from '/@/renderer/features/offline/hooks/use-is-offline';
+import { getOfflineCoverByImageId } from '/@/renderer/features/offline/utils';
 import {
     GeneralSettingsSchema,
     getServerById,
@@ -102,6 +104,7 @@ export const useItemImageUrl = (args: UseItemImageUrlProps) => {
 
     const imageRes = useImageRes();
     const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const isOffline = useIsOffline();
 
     return useMemo(() => {
         if (imageUrl) {
@@ -111,6 +114,9 @@ export const useItemImageUrl = (args: UseItemImageUrlProps) => {
         if (!id) {
             return undefined;
         }
+
+        const offlineCover = getOfflineCoverByImageId(id, isOffline);
+        if (offlineCover) return offlineCover;
 
         const targetServerId = args.serverId || serverId;
         let baseUrl: string | undefined;
@@ -127,7 +133,17 @@ export const useItemImageUrl = (args: UseItemImageUrlProps) => {
                 query: { id, itemType, size: size ?? sizeByType },
             }) || undefined
         );
-    }, [args.serverId, id, imageUrl, itemType, serverId, size, sizeByType, useRemoteUrl]);
+    }, [
+        args.serverId,
+        id,
+        imageUrl,
+        isOffline,
+        itemType,
+        serverId,
+        size,
+        sizeByType,
+        useRemoteUrl,
+    ]);
 };
 
 export const useItemImageRequest = (args: UseItemImageUrlProps) => {
@@ -136,6 +152,7 @@ export const useItemImageRequest = (args: UseItemImageUrlProps) => {
 
     const imageRes = useImageRes();
     const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const isOffline = useIsOffline();
 
     return useMemo(() => {
         if (imageUrl) {
@@ -148,6 +165,10 @@ export const useItemImageRequest = (args: UseItemImageUrlProps) => {
         if (!id) {
             return undefined;
         }
+
+        const offlineCover = getOfflineCoverByImageId(id, isOffline);
+        if (offlineCover)
+            return { cacheKey: offlineCover, url: offlineCover } satisfies ImageRequest;
 
         const targetServerId = args.serverId || serverId;
         let baseUrl: string | undefined;
@@ -164,7 +185,17 @@ export const useItemImageRequest = (args: UseItemImageUrlProps) => {
                 query: { id, itemType, size: size ?? sizeByType },
             }) || undefined
         );
-    }, [args.serverId, id, imageUrl, itemType, serverId, size, sizeByType, useRemoteUrl]);
+    }, [
+        args.serverId,
+        id,
+        imageUrl,
+        isOffline,
+        itemType,
+        serverId,
+        size,
+        sizeByType,
+        useRemoteUrl,
+    ]);
 };
 
 export function getItemImageRequest(args: UseItemImageUrlProps) {
@@ -186,6 +217,9 @@ export function getItemImageRequest(args: UseItemImageUrlProps) {
     if (!id) {
         return undefined;
     }
+
+    const offlineCover = getOfflineCoverByImageId(id);
+    if (offlineCover) return { cacheKey: offlineCover, url: offlineCover } satisfies ImageRequest;
 
     let baseUrl: string | undefined;
 
@@ -219,6 +253,9 @@ export function getItemImageUrl(args: UseItemImageUrlProps) {
     if (!id) {
         return undefined;
     }
+
+    const offlineCover = getOfflineCoverByImageId(id);
+    if (offlineCover) return offlineCover;
 
     let baseUrl: string | undefined;
 
