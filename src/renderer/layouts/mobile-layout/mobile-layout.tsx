@@ -9,6 +9,7 @@ import { ContextMenuController } from '/@/renderer/features/context-menu/context
 import { FullScreenVisualizer } from '/@/renderer/features/player/components/full-screen-visualizer';
 import { MobileFullscreenPlayer } from '/@/renderer/features/player/components/mobile-fullscreen-player';
 import { MobileSidebar } from '/@/renderer/features/sidebar/components/mobile-sidebar';
+import { BackgroundManagers } from '/@/renderer/layouts/background-managers';
 import { PlayerBar } from '/@/renderer/layouts/default-layout/player-bar';
 import { MobileTabBar } from '/@/renderer/layouts/mobile-layout/mobile-tab-bar';
 import { useLongPressContextMenu } from '/@/renderer/layouts/mobile-layout/use-long-press-context-menu';
@@ -86,6 +87,7 @@ export const MobileLayout = ({ shell }: MobileLayoutProps) => {
                 )}
             </AnimatePresence>
             <ContextMenuController.Root />
+            <BackgroundManagers />
         </>
     );
 };

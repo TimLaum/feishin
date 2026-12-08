@@ -76,7 +76,8 @@ export default defineConfig({
                 // The PWA will not be shown during development
                 enabled: false,
             },
-            filename: 'assets/sw.js',
+            // À la racine : la portée / est nécessaire pour servir l'app et les titres hors ligne
+            filename: 'sw.js',
             injectRegister: 'inline',
             manifest: {
                 background_color: '#FFDCB5',
@@ -132,16 +133,22 @@ export default defineConfig({
             manifestFilename: 'assets/manifest.webmanifest',
             outDir: path.resolve(__dirname, './out/web/'),
             registerType: 'autoUpdate',
-            scope: '/assets/',
+            scope: '/',
             workbox: {
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 globIgnores: ['**/kuromoji/**'],
+                importScripts: ['offline-sw.js'],
                 maximumFileSizeToCacheInBytes: 1000000 * 10, // 10 MB
+                navigateFallback: 'index.html',
+                // settings.js (réglages du serveur) n'est pas dans le build : dernière version connue hors ligne
+                runtimeCaching: [{ handler: 'NetworkFirst', urlPattern: /settings\.js$/ }],
                 skipWaiting: true,
             },
         }),
     ],
+    // Fichiers servis tels quels en web seulement (service worker hors ligne)
+    publicDir: path.resolve(__dirname, './src/renderer/web-public'),
     resolve: {
         alias: {
             '/@/i18n': path.resolve(__dirname, './src/i18n'),

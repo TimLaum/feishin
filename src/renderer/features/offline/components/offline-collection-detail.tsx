@@ -16,6 +16,7 @@ import {
 } from '/@/renderer/features/offline/utils';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { formatSizeString } from '/@/renderer/utils/format';
 import { Button } from '/@/shared/components/button/button';
 import { Center } from '/@/shared/components/center/center';
@@ -39,6 +40,7 @@ interface OfflineCollectionDetailProps {
  * téléchargée reste consultable et jouable depuis son adresse habituelle.
  */
 export const OfflineCollectionDetail = ({ subscription }: OfflineCollectionDetailProps) => {
+    const isMobile = useIsMobile();
     const { t } = useTranslation();
     const entries = useOfflineEntries();
     const { addToQueueByData } = usePlayer();
@@ -92,7 +94,8 @@ export const OfflineCollectionDetail = ({ subscription }: OfflineCollectionDetai
     return (
         <AnimatedPage>
             <Stack gap={0} style={{ height: '100%' }}>
-                <Group align="flex-end" gap="lg" p="lg" wrap="nowrap">
+                {/* Mobile : pochette au-dessus du titre, le côte à côte écrasait le titre */}
+                <Group align="flex-end" gap="lg" p="lg" wrap={isMobile ? 'wrap' : 'nowrap'}>
                     <div
                         style={{
                             background: 'var(--theme-colors-surface)',
@@ -121,7 +124,9 @@ export const OfflineCollectionDetail = ({ subscription }: OfflineCollectionDetai
                             {t(`page.offline.kind_${subscription.kind}`)} ·{' '}
                             {t('page.offline.downloaded')}
                         </Text>
-                        <TextTitle order={1}>{collectionName(subscription)}</TextTitle>
+                        <TextTitle order={isMobile ? 2 : 1}>
+                            {collectionName(subscription)}
+                        </TextTitle>
                         <Text isMuted size="sm">
                             {t('page.offline.trackCount', { count: doneSongs.length })} ·{' '}
                             {formatSizeString(totalSize)}

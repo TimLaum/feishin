@@ -1,10 +1,10 @@
 import { closeAllModals, openModal } from '@mantine/modals';
-import isElectron from 'is-electron';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import i18n from '/@/i18n/i18n';
 import { useOfflineSubscriptionState } from '/@/renderer/features/offline/hooks/use-offline-subscription-state';
+import { offlineApi } from '/@/renderer/features/offline/offline-api';
 import {
     offlineActions,
     OfflineSubscriptionKind,
@@ -88,7 +88,7 @@ export const OfflineDownloadToggle = ({
         offlineActions().subscribe({ imageUrl, itemId, kind, name, serverId });
     }, [imageUrl, itemId, kind, name, serverId, state.isSubscribed]);
 
-    if (!isElectron() || !itemId) {
+    if (!offlineApi || !itemId) {
         return null;
     }
 
@@ -104,6 +104,7 @@ export const OfflineDownloadToggle = ({
 
     return (
         <ActionIcon
+            aria-label={label}
             icon={isWorking ? 'spinner' : state.isSubscribed ? 'check' : 'arrowDownToLine'}
             iconProps={{
                 animate: isWorking ? 'spin' : undefined,

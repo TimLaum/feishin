@@ -1,8 +1,9 @@
-import isElectron from 'is-electron';
 import { useEffect, useMemo, useRef } from 'react';
 
 import i18n from '/@/i18n/i18n';
 import { api } from '/@/renderer/api';
+import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { offlineApi } from '/@/renderer/features/offline/offline-api';
 import {
     offlineActions,
     offlineKey,
@@ -11,10 +12,9 @@ import {
     useServerUnreachable,
 } from '/@/renderer/features/offline/store/offline-store';
 import { toast } from '/@/shared/components/toast/toast';
+import { LibraryItem } from '/@/shared/types/domain-types';
 
 const MAX_CONCURRENT_DOWNLOADS = 2;
-
-const offlineApi = isElectron() ? window.api.offlineDownloads : null;
 
 /**
  * Monté au niveau du layout : fait avancer la file de téléchargements
@@ -38,7 +38,8 @@ export const OfflineDownloadManager = () => {
     // Init après hydratation : reprise des téléchargements interrompus
     // + vérification que les fichiers marqués "done" existent toujours
     useEffect(() => {
-        if (!offlineApi) return undefined;
+        const downloads = offlineApi;
+        if (!downloads) return undefined;
 
         const init = async () => {
             const { markError, resetInterrupted } = offlineActions();
@@ -51,7 +52,7 @@ export const OfflineDownloadManager = () => {
 
             try {
                 const relPaths = doneEntries.map(([, entry]) => entry.relPath!);
-                const result = await offlineApi.verify(relPaths);
+                const result = await downloads.verify(relPaths);
                 for (const [key, entry] of doneEntries) {
                     if (entry.relPath && result[entry.relPath] === false) {
                         markError(key, 'File missing on disk');
@@ -111,7 +112,8 @@ export const OfflineDownloadManager = () => {
     // Démarre les téléchargements en attente (concurrence limitée)
     useEffect(() => {
         // Serveur hors d'atteinte : la file attend son retour au lieu d'échouer en boucle
-        if (!offlineApi || serverUnreachable || !navigator.onLine) return;
+        const downloads = offlineApi;
+        if (!downloads || serverUnreachable || !navigator.onLine) return;
 
         // Limite de stockage : on laisse finir ce qui tourne, on n'en démarre plus
         if (settings.maxSizeBytes > 0 && totalSize >= settings.maxSizeBytes) {
@@ -166,9 +168,16 @@ export const OfflineDownloadManager = () => {
                         throw new Error('Unable to resolve download URL');
                     }
 
-                    const result = await offlineApi.download({
+                    const result = await downloads.download({
                         container: isTranscoded ? settings.format : song.container,
-                        coverUrl: song.imageUrl,
+                        // Navidrome ne remplit pas imageUrl : URL construite depuis imageId
+                        coverUrl:
+                            song.imageUrl ??
+                            getItemImageUrl({
+                                id: song.imageId || undefined,
+                                itemType: LibraryItem.SONG,
+                                type: 'itemCard',
+                            }),
                         key: offlineKey(song._serverId, song.id),
                         url,
                     });
@@ -176,7 +185,7 @@ export const OfflineDownloadManager = () => {
                     // Retiré pendant le téléchargement (désabonnement, tout supprimer) :
                     // personne ne réclame plus ce fichier, on l'efface
                     if (!useOfflineStoreBase.getState().entries[key]) {
-                        await offlineApi.remove(
+                        await downloads.remove(
                             [result.relPath, result.coverRelPath].filter((path): path is string =>
                                 Boolean(path),
                             ),

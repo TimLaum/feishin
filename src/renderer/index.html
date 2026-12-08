@@ -10,6 +10,10 @@
         <link rel="apple-touch-icon" href="./assets/256x256.png" />
         <meta name="apple-mobile-web-app-title" content="Feishin" />
         <script src="settings.js"></script>
+        <!-- Fichiers hors ligne servis par le service worker (features/offline/web-offline-downloads) -->
+        <script>
+            window.FEISHIN_OFFLINE_PREFIX = './offline/';
+        </script>
         <% } %>
         <script>
             (function () {

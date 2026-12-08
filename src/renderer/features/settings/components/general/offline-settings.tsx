@@ -1,8 +1,8 @@
 import { closeAllModals, openModal } from '@mantine/modals';
-import isElectron from 'is-electron';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { offlineApi } from '/@/renderer/features/offline/offline-api';
 import { useOfflineStoreBase } from '/@/renderer/features/offline/store/offline-store';
 import {
     SettingOption,
@@ -15,8 +15,6 @@ import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { Select } from '/@/shared/components/select/select';
 import { Switch } from '/@/shared/components/switch/switch';
 import { Text } from '/@/shared/components/text/text';
-
-const offlineApi = isElectron() ? window.api.offlineDownloads : null;
 
 const GIGABYTE = 1024 ** 3;
 
@@ -138,9 +136,12 @@ export const OfflineSettings = memo(() => {
         {
             control: (
                 <Group gap="xs" wrap="nowrap">
-                    <Button onClick={() => offlineApi?.openFolder()} variant="default">
-                        {t('page.offline.openFolder')}
-                    </Button>
+                    {/* Pas de dossier à ouvrir en web : les fichiers sont dans le cache du navigateur */}
+                    {offlineApi?.openFolder && (
+                        <Button onClick={() => offlineApi?.openFolder?.()} variant="default">
+                            {t('page.offline.openFolder')}
+                        </Button>
+                    )}
                     <Button disabled={count === 0} onClick={handleClearAll} variant="default">
                         {t('page.offline.clearAll')}
                     </Button>

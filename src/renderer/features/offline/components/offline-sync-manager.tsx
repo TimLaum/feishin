@@ -1,10 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { useQueryClient } from '@tanstack/react-query';
-import isElectron from 'is-electron';
 import { useEffect, useRef, useState } from 'react';
 
 import i18n from '/@/i18n/i18n';
+import { offlineApi } from '/@/renderer/features/offline/offline-api';
 import {
     isOfflineActive,
     offlineActions,
@@ -102,7 +102,7 @@ export const OfflineSyncManager = () => {
     }, []);
 
     useEffect(() => {
-        if (!isElectron() || isOfflineActive()) return;
+        if (!offlineApi || isOfflineActive()) return;
 
         for (const [subKey, subscription] of Object.entries(subscriptions)) {
             if (runningRef.current.has(subKey)) continue;

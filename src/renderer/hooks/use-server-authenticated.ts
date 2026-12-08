@@ -7,6 +7,10 @@ import { useNavigate } from 'react-router';
 
 import { api } from '/@/renderer/api';
 import { controller } from '/@/renderer/api/controller';
+import {
+    offlineActions,
+    useOfflineStoreBase,
+} from '/@/renderer/features/offline/store/offline-store';
 import { AppRoute } from '/@/renderer/router/routes';
 import { getServerById, useAuthStoreActions, useCurrentServerId } from '/@/renderer/store';
 import { logger } from '/@/renderer/utils/logger';
@@ -18,6 +22,9 @@ const localSettings = isElectron() ? window.api.localSettings : null;
 const MIN_AUTH_DELAY_MS = 1000;
 const MAX_NETWORK_RETRIES = 1;
 const NETWORK_RETRY_DELAY_MS = 500;
+
+const hasOfflineContent = () =>
+    Object.values(useOfflineStoreBase.getState().entries).some((entry) => entry.status === 'done');
 
 const isNetworkError = (error: any): boolean => {
     const message =
@@ -256,6 +263,14 @@ export const useServerAuthenticated = () => {
             } catch (error) {
                 const errorMessage = (error as Error).message || 'Authentication failed';
                 const isNetwork = isNetworkError(error);
+
+                // Hors connexion avec des titres téléchargés : on entre dans l'app, qui bascule
+                // sur l'accueil hors ligne (sinon écran « pas de réseau » au démarrage)
+                if (isNetwork && hasOfflineContent()) {
+                    offlineActions().setServerUnreachable(true);
+                    setReady(AuthState.VALID);
+                    return;
+                }
 
                 // If it's a network error and we haven't exhausted retries, retry
                 if (isNetwork && retryAttempt < MAX_NETWORK_RETRIES) {
