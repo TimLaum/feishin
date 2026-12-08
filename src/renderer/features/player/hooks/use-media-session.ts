@@ -137,11 +137,14 @@ export const useMediaSession = () => {
             playerRef.current.mediaStop();
         });
 
-        // iOS affiche ±10 s à la place de suivant/précédent tant que seekbackward/seekforward
-        // ne sont pas explicitement retirés (son comportement par défaut sur un <audio>)
+        // iOS affiche ±10 s (commandes par défaut) à la place de suivant/précédent. WebKit ne
+        // retire une commande que si l'action avait un gestionnaire : on en pose un puis on
+        // l'enlève, un simple null sur une action jamais déclarée ne fait rien.
         if (isIOS) {
-            mediaSession.setActionHandler('seekbackward', null);
-            mediaSession.setActionHandler('seekforward', null);
+            for (const action of ['seekbackward', 'seekforward'] as const) {
+                mediaSession.setActionHandler(action, () => {});
+                mediaSession.setActionHandler(action, null);
+            }
             return () => {
                 mediaSession.setActionHandler('nexttrack', null);
                 mediaSession.setActionHandler('pause', null);

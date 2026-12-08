@@ -512,6 +512,18 @@ export const MobileFullscreenPlayer = () => {
                     zIndex: isPlayerState ? 2 : 1,
                 }}
                 className={styles.playerState}
+                // Glisser vers le bas ferme le lecteur, comme les lecteurs natifs ; verrou d'axe
+                // pour laisser passer la barre de progression horizontale
+                drag={isPlayerState ? 'y' : false}
+                dragConstraints={{ bottom: 0, top: 0 }}
+                dragDirectionLock
+                dragElastic={{ bottom: 0.6, top: 0 }}
+                dragSnapToOrigin
+                onDragEnd={(_, info) => {
+                    if (info.offset.y > 120 || info.velocity.y > 600) {
+                        handleToggleFullScreenPlayer();
+                    }
+                }}
                 onMouseEnter={() => setIsPageHovered(true)}
                 onMouseLeave={() => setIsPageHovered(false)}
                 transition={{ duration: 0.3, ease: 'easeInOut' }}
