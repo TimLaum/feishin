@@ -6,7 +6,7 @@
         'main-content'
         'player'
         'tab-bar';
-    grid-template-rows: 0 minmax(0, 1fr) 90px auto;
+    grid-template-rows: 0 minmax(0, 1fr) auto auto;
     grid-template-columns: 1fr;
     gap: 0;
     width: 100vw;
@@ -22,7 +22,7 @@
 
 .windows,
 .macos {
-    grid-template-rows: 30px minmax(0, 1fr) 90px auto;
+    grid-template-rows: 30px minmax(0, 1fr) auto auto;
 }
 
 .main-content {
@@ -44,4 +44,9 @@
     left: 0;
     z-index: 200;
     overflow: hidden;
+}
+
+/* Le fond vient de la carte du mini lecteur (mobile-playerbar), pas du conteneur de bureau */
+.layout :global(#player-bar) {
+    background: transparent;
 }

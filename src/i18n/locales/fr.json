@@ -52,7 +52,8 @@
         "scrobbleForceSubmit": "Forcer le scrobble",
         "sleepTimer_endOfAlbum": "Fin de l'album actuel",
         "nextAlbum": "Alt+clic pour l'album suivant",
-        "previousAlbum": "Alt+clic pour l'album précédent"
+        "previousAlbum": "Alt+clic pour l'album précédent",
+        "nothingPlaying": "Aucune lecture"
     },
     "action": {
         "editPlaylist": "Éditer $t(entity.playlist, {\"count\": 1})",
