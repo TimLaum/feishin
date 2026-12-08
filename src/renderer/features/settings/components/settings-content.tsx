@@ -7,11 +7,13 @@ import { HotkeysTab } from '/@/renderer/features/settings/components/hotkeys/hot
 import { PlaybackTab } from '/@/renderer/features/settings/components/playback/playback-tab';
 import { WindowTab } from '/@/renderer/features/settings/components/window/window-tab';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useSettingsStore, useSettingsStoreActions } from '/@/renderer/store/settings.store';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Tabs } from '/@/shared/components/tabs/tabs';
 
 export const SettingsContent = () => {
+    const isMobile = useIsMobile();
     const { t } = useTranslation();
     const currentTab = useSettingsStore((state) => state.tab);
     const { setSettings } = useSettingsStoreActions();
@@ -29,7 +31,10 @@ export const SettingsContent = () => {
                     <Tabs.List>
                         <Tabs.Tab value="general">{t('page.setting.generalTab')}</Tabs.Tab>
                         <Tabs.Tab value="playback">{t('page.setting.playbackTab')}</Tabs.Tab>
-                        <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>
+                        {/* Raccourcis clavier : sans objet sur téléphone */}
+                        {!isMobile && (
+                            <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>
+                        )}
                         {isElectron() && (
                             <Tabs.Tab value="window">{t('page.setting.windowTab')}</Tabs.Tab>
                         )}

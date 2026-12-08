@@ -8,6 +8,7 @@ import { ListDisplayTypeToggleButton } from '/@/renderer/features/shared/compone
 import { ListRefreshButton } from '/@/renderer/features/shared/components/list-refresh-button';
 import { ListSortByDropdown } from '/@/renderer/features/shared/components/list-sort-by-dropdown';
 import { ListSortOrderToggleButton } from '/@/renderer/features/shared/components/list-sort-order-toggle-button';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCurrentServer } from '/@/renderer/store';
 import { Button } from '/@/shared/components/button/button';
 import { Divider } from '/@/shared/components/divider/divider';
@@ -17,6 +18,7 @@ import { LibraryItem, PlaylistListSort, SortOrder } from '/@/shared/types/domain
 import { ItemListKey } from '/@/shared/types/types';
 
 export const PlaylistListHeaderFilters = () => {
+    const isMobile = useIsMobile();
     const { t } = useTranslation();
 
     const server = useCurrentServer();
@@ -44,7 +46,7 @@ export const PlaylistListHeaderFilters = () => {
                 <Button onClick={handleCreatePlaylistModal} variant="subtle">
                     {t('action.createPlaylist')}
                 </Button>
-                <ListDisplayTypeToggleButton listKey={ItemListKey.PLAYLIST} />
+                {!isMobile && <ListDisplayTypeToggleButton listKey={ItemListKey.PLAYLIST} />}
                 <ListConfigMenu
                     listKey={ItemListKey.PLAYLIST}
                     tableColumnsData={PLAYLIST_TABLE_COLUMNS}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 
 import { usePlaylistListFilters } from '/@/renderer/features/playlists/hooks/use-playlist-list-filters';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { ItemListSettings, useCurrentServer, useListSettings } from '/@/renderer/store';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { PlaylistListQuery } from '/@/shared/types/domain-types';
@@ -42,11 +43,13 @@ export const PlaylistListContent = () => {
     const { display, grid, itemsPerPage, pagination, table } = useListSettings(
         ItemListKey.PLAYLIST,
     );
+    // Mobile : playlists toujours en grille de pochettes, le tableau y est illisible
+    const isMobile = useIsMobile();
 
     return (
         <Suspense fallback={<Spinner container />}>
             <PlaylistListView
-                display={display}
+                display={isMobile ? ListDisplayType.GRID : display}
                 grid={grid}
                 itemsPerPage={itemsPerPage}
                 pagination={pagination}

@@ -40,35 +40,48 @@ export const SettingsHeader = ({ showUpdateAvailable }: SettingsHeaderProps) => 
         });
     };
 
-    const actions = (
-        <Group pr={isMobile ? undefined : '2rem'} px={isMobile ? 'sm' : undefined} wrap="nowrap">
-            {showUpdateAvailable && <UpdateAvailableButton />}
-            <SearchInput
-                defaultValue={search}
-                onChange={(event) => setSearch(event.target.value.toLocaleLowerCase())}
-            />
-            <Button
-                onClick={openResetConfirmModal}
-                size={isMobile ? 'compact-sm' : undefined}
-                variant="default"
-            >
-                {t('common.resetToDefault')}
-            </Button>
-        </Group>
+    const searchInput = (
+        <SearchInput
+            defaultValue={search}
+            fillContainer={isMobile}
+            onChange={(event) => setSearch(event.target.value.toLocaleLowerCase())}
+        />
+    );
+    const resetButton = (
+        <Button
+            onClick={openResetConfirmModal}
+            size={isMobile ? 'compact-sm' : undefined}
+            variant="default"
+        >
+            {t('common.resetToDefault')}
+        </Button>
     );
 
     return (
-        <PageHeader>
-            <LibraryHeaderBar>
-                <Flex align="center" justify="space-between" w="100%">
-                    <LibraryHeaderBar.Title>
-                        {t('common.setting', { count: 2 })}
-                    </LibraryHeaderBar.Title>
-                    {!isMobile && actions}
-                </Flex>
-            </LibraryHeaderBar>
-            {/* Mobile : hors de l'en-tête, dont les thèmes stylent les boutons en bouton lecture */}
-            {isMobile && actions}
-        </PageHeader>
+        <>
+            <PageHeader>
+                <LibraryHeaderBar>
+                    <Flex align="center" justify="space-between" w="100%">
+                        <LibraryHeaderBar.Title>
+                            {t('common.setting', { count: 2 })}
+                        </LibraryHeaderBar.Title>
+                        {!isMobile && (
+                            <Group pr="2rem">
+                                {showUpdateAvailable && <UpdateAvailableButton />}
+                                {searchInput}
+                                {resetButton}
+                            </Group>
+                        )}
+                    </Flex>
+                </LibraryHeaderBar>
+            </PageHeader>
+            {/* Mobile : ligne à part, la recherche ouverte écrasait le titre */}
+            {isMobile && (
+                <Group gap="xs" px="sm" py="xs" wrap="nowrap">
+                    <div style={{ flex: 1, minWidth: 0 }}>{searchInput}</div>
+                    {resetButton}
+                </Group>
+            )}
+        </>
     );
 };
