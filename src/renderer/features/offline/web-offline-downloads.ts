@@ -5,6 +5,7 @@ type DownloadRequest = Parameters<OfflineDownloads['download']>[0];
 type OfflineDownloads = Window['api']['offlineDownloads'];
 type ProgressListener = Parameters<OfflineDownloads['onProgress']>[0];
 
+export const WEB_OFFLINE_ENABLED = false;
 export const WEB_OFFLINE_CACHE = 'feishin-offline';
 export const WEB_OFFLINE_PREFIX = './offline/';
 

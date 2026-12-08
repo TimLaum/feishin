@@ -1,7 +1,9 @@
 import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval';
+import isElectron from 'is-electron';
 import { create } from 'zustand';
 import { persist, PersistStorage, StorageValue } from 'zustand/middleware';
 
+import { WEB_OFFLINE_ENABLED } from '/@/renderer/features/offline/web-offline-downloads';
 import { useSettingsStore } from '/@/renderer/store/settings.store';
 import { Song } from '/@/shared/types/domain-types';
 import { PlayerType } from '/@/shared/types/types';
@@ -521,6 +523,9 @@ export const getOfflinePlaybackUrl = (song: {
     _serverId: string;
     id: string;
 }): string | undefined => {
+    // Web : hors ligne désactivé (voir offline-api), jamais de lecture depuis le cache
+    if (!isElectron() && !WEB_OFFLINE_ENABLED) return undefined;
+
     const entry = getOfflineEntry(song._serverId, song.id);
     if (entry?.status !== 'done' || !entry.relPath) return undefined;
 
