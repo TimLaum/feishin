@@ -1,0 +1,18 @@
+/* Mobile : toute la page défile, en-tête compris. Sinon l'en-tête occupe l'écran et le
+   tableau défile seul dans la bande restante. Le tableau prend alors la hauteur de
+   toutes ses lignes (pas de virtualisation : une playlist se charge en entier). */
+.mobile-page-scroll {
+    height: auto;
+    overflow: visible;
+
+    :global(.fs-list-with-sidebar-container-module-container),
+    :global(.fs-list-with-sidebar-container-module-content-container),
+    :global(.fs-item-table-list-module-item-table-list-container),
+    :global(.fs-item-table-list-module-item-table-container),
+    :global(.fs-item-table-list-module-item-table-pinned-rows-container),
+    :global(.fs-item-table-list-module-item-table-grid-container) {
+        flex: none;
+        height: auto;
+        overflow: visible;
+    }
+}

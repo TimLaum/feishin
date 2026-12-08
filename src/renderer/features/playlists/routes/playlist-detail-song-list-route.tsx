@@ -4,6 +4,8 @@ import { Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, useNavigate, useParams } from 'react-router';
 
+import styles from './playlist-detail-song-list-route.module.css';
+
 import { ListContext, useListContext } from '/@/renderer/context/list-context';
 import { OfflineCollectionGate } from '/@/renderer/features/offline/components/offline-collection-gate';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
@@ -20,6 +22,7 @@ import { useUpdatePlaylist } from '/@/renderer/features/playlists/mutations/upda
 import { AnimatedPage } from '/@/renderer/features/shared/components/animated-page';
 import { ListWithSidebarContainer } from '/@/renderer/features/shared/components/list-with-sidebar-container';
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { AppRoute } from '/@/renderer/router/routes';
 import {
     PlaylistTarget,
@@ -73,6 +76,7 @@ const PlaylistSongListFiltersSidebar = () => {
 };
 
 const PlaylistDetailSongListRoute = () => {
+    const isMobile = useIsMobile();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { playlistId } = useParams() as { playlistId: string };
@@ -269,7 +273,10 @@ const PlaylistDetailSongListRoute = () => {
     );
 
     return (
-        <AnimatedPage key={`playlist-detail-songList-${playlistId}`}>
+        <AnimatedPage
+            className={isMobile ? styles.mobilePageScroll : undefined}
+            key={`playlist-detail-songList-${playlistId}`}
+        >
             <ListContext.Provider value={providerValue}>
                 <PlaylistDetailSongListHeader
                     editActions={editActions}

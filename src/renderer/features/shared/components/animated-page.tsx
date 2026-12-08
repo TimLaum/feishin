@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 
+import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { forwardRef } from 'react';
 
@@ -9,13 +10,14 @@ import { animationProps } from '/@/shared/components/animations/animation-props'
 
 interface AnimatedPageProps {
     children: ReactNode;
+    className?: string;
 }
 
 export const AnimatedPage = forwardRef(
-    ({ children }: AnimatedPageProps, ref: Ref<HTMLDivElement>) => {
+    ({ children, className }: AnimatedPageProps, ref: Ref<HTMLDivElement>) => {
         return (
             <motion.main
-                className={styles.animatedPage}
+                className={clsx(styles.animatedPage, className)}
                 ref={ref}
                 {...{ ...animationProps.fadeIn, transition: { duration: 0.5, ease: 'anticipate' } }}
             >
