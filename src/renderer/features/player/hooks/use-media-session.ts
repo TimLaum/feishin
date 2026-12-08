@@ -23,6 +23,12 @@ import { PlayerStatus, PlayerType } from '/@/shared/types/types';
 
 const mediaSession = navigator.mediaSession;
 
+// iOS remplace les boutons suivant/précédent de l'écran verrouillé par ±10 s dès que
+// seekbackward/seekforward existent : on ne les déclare pas sur iPhone/iPad.
+const isIOS =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
 export const useMediaSession = () => {
     const { mediaSession: mediaSessionEnabled } = usePlaybackSettings();
     const player = usePlayer();
@@ -135,6 +141,17 @@ export const useMediaSession = () => {
         mediaSession.setActionHandler('stop', () => {
             playerRef.current.mediaStop();
         });
+
+        if (isIOS) {
+            return () => {
+                mediaSession.setActionHandler('nexttrack', null);
+                mediaSession.setActionHandler('pause', null);
+                mediaSession.setActionHandler('play', null);
+                mediaSession.setActionHandler('previoustrack', null);
+                mediaSession.setActionHandler('seekto', null);
+                mediaSession.setActionHandler('stop', null);
+            };
+        }
 
         mediaSession.setActionHandler('seekbackward', (e) => {
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
@@ -272,6 +289,36 @@ export const useMediaSession = () => {
             unsubscribeStatus();
         };
     }, [debouncedUpdateMetadata]);
+
+    // Sans setPositionState, l'écran verrouillé d'iOS perd le timecode à chaque pause/lecture
+    // (deux éléments <audio> alternent). On le recale sur l'élément qui joue, depuis ses
+    // propres événements : ils arrivent même page masquée, contrairement au store du timestamp.
+    useEffect(() => {
+        const events = ['playing', 'pause', 'seeked', 'loadedmetadata', 'ratechange'];
+
+        const syncPosition = (e: Event) => {
+            const audio = e.target;
+            if (!(audio instanceof HTMLMediaElement) || !isMediaSessionEnabledRef.current) return;
+            if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+            // Préchargement ou fin du titre précédent pendant qu'un autre joue : on l'ignore
+            const otherPlaying = Array.from(document.querySelectorAll('audio')).some(
+                (el) => el !== audio && !el.paused,
+            );
+            if (audio.paused && otherPlaying) return;
+
+            mediaSession.setPositionState?.({
+                duration: audio.duration,
+                playbackRate: audio.playbackRate || 1,
+                position: Math.min(audio.currentTime, audio.duration),
+            });
+        };
+
+        events.forEach((name) => document.addEventListener(name, syncPosition, true));
+        return () => {
+            events.forEach((name) => document.removeEventListener(name, syncPosition, true));
+        };
+    }, []);
 
     // onPlayerRepeated fires via eventEmitter (not Zustand), so usePlayerEvents is safe here —
     // the event emitter uses stable function references for on/off and does not re-subscribe
