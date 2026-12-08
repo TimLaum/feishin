@@ -74,6 +74,7 @@ import {
     ItemTableListColumnConfig,
 } from '/@/renderer/components/item-list/types';
 import { PlayerContext, usePlayer } from '/@/renderer/features/player/context/player-context';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import {
     useAlbumGroupImageSize,
     useAlbumGroupItems,
@@ -86,6 +87,22 @@ import { useFocusWithin } from '/@/shared/hooks/use-focus-within';
 import { useMergedRef } from '/@/shared/hooks/use-merged-ref';
 import { LibraryItem } from '/@/shared/types/domain-types';
 import { TableColumn } from '/@/shared/types/types';
+
+// Sur mobile, seules ces colonnes tiennent dans la largeur ; les autres forçaient un défilement
+// horizontal et écrasaient le titre à une lettre.
+const MOBILE_COLUMNS = new Set<TableColumn>([
+    TableColumn.ACTIONS,
+    TableColumn.DURATION,
+    TableColumn.SONG_COUNT,
+    TableColumn.TITLE,
+    TableColumn.TITLE_ARTIST,
+    TableColumn.TITLE_COMBINED,
+]);
+
+const toMobileColumns = (columns: ItemTableListColumnConfig[]) => {
+    const kept = columns.filter((c) => c.isEnabled !== false && MOBILE_COLUMNS.has(c.id));
+    return kept.length > 0 ? kept : columns;
+};
 
 /**
  * Type guard to check if an item has the required properties (id and serverId)
@@ -1239,15 +1256,15 @@ ItemTableListStickyUI.displayName = 'ItemTableListStickyUI';
 
 const BaseItemTableList = ({
     activeRowId,
-    autoFitColumns = false,
+    autoFitColumns: autoFitColumnsProp = false,
     autoScrollToActiveRow = false,
     CellComponent = ItemTableListColumn,
     cellPadding = 'sm',
-    columns,
+    columns: columnsProp,
     data,
     enableAlternateRowColors = false,
-    enableDrag = true,
-    enableDragScroll = true,
+    enableDrag: enableDragProp = true,
+    enableDragScroll: enableDragScrollProp = true,
     enableEntranceAnimation = true,
     enableExpansion = true,
     enableHeader = true,
@@ -1277,6 +1294,16 @@ const BaseItemTableList = ({
     size = 'default',
     startRowIndex,
 }: ItemTableListProps) => {
+    const isMobile = useIsMobile();
+    const columns = useMemo(
+        () => (isMobile ? toMobileColumns(columnsProp) : columnsProp),
+        [columnsProp, isMobile],
+    );
+    const autoFitColumns = autoFitColumnsProp || isMobile;
+    // Le glisser-déposer et le défilement à la souris captent le doigt sur écran tactile
+    const enableDrag = enableDragProp && !isMobile;
+    const enableDragScroll = enableDragScrollProp && !isMobile;
+
     const { playlistId: routePlaylistId } = useParams() as { playlistId?: string };
     const tableId = useId();
     const albumGroupImageSize = useAlbumGroupImageSize();
