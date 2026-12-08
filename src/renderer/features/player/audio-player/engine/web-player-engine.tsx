@@ -214,6 +214,12 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                 return;
             }
 
+            // Source d'amorce (aucun titre chargé) : iOS la refuse ; la relancer en boucle
+            // affichait un lecteur fantôme sur l'écran verrouillé, sans rien à jouer
+            if (target.currentSrc.startsWith('data:')) {
+                return;
+            }
+
             const { error } = target;
             const code = error?.code;
             const label = mediaErrorLabel(code);
