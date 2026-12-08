@@ -40,6 +40,12 @@ export const MobileLayout = ({ shell }: MobileLayoutProps) => {
                 id="mobile-layout"
             >
                 {!shell && <WindowBar />}
+                <main className={styles.mainContent}>
+                    <Suspense fallback={<Spinner container />}>
+                        <Outlet />
+                    </Suspense>
+                </main>
+                <PlayerBar />
                 {!shell && (
                     <ActionIcon
                         className={styles.drawerButton}
@@ -50,12 +56,6 @@ export const MobileLayout = ({ shell }: MobileLayoutProps) => {
                         variant="subtle"
                     />
                 )}
-                <main className={styles.mainContent}>
-                    <Suspense fallback={<Spinner container />}>
-                        <Outlet />
-                    </Suspense>
-                </main>
-                <PlayerBar />
             </div>
             {!shell && (
                 <Drawer

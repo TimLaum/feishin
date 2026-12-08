@@ -22,14 +22,14 @@
     grid-template-rows: 30px calc(100dvh - 120px) 90px;
 }
 
+/* Dans la barre du lecteur (centré sur ses 90 px), pour ne plus recouvrir le contenu.
+   Même z-index que la barre et placé après elle : au-dessus d'elle, sous le plein écran. */
 .drawer-button {
     position: absolute;
-    bottom: calc(90px + 0.75rem);
-    left: 0.75rem;
-    z-index: 100;
-    background: color-mix(in srgb, var(--theme-colors-background) 90%, transparent);
-    border: 1px solid var(--theme-colors-border);
-    backdrop-filter: blur(10px);
+    bottom: 45px;
+    left: 0.5rem;
+    z-index: 200;
+    transform: translateY(50%);
 }
 
 @media (height < 192px) {

@@ -5,7 +5,9 @@
     align-items: center;
     width: 100%;
     height: 90px;
-    padding: 0.5rem 1rem;
+
+    /* À gauche : bouton du menu de mobile-layout */
+    padding: 0.5rem 1rem 0.5rem 3.5rem;
     overflow: hidden;
 }
 
