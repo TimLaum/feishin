@@ -363,7 +363,8 @@ export function WebPlayer() {
                     }
                 }
 
-                if (audioFadeOnStatusChange) {
+                // Page masquée (écran verrouillé) : iOS gèle setInterval, le fondu bloquerait la pause
+                if (audioFadeOnStatusChange && !document.hidden) {
                     if (status === PlayerStatus.PLAYING) {
                         fadeAndSetStatus(0, volume, PLAY_PAUSE_FADE_DURATION, PlayerStatus.PLAYING);
                     } else {
