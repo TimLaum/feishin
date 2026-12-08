@@ -6,6 +6,10 @@ import styles from './tooltip.module.css';
 
 export interface TooltipProps extends MantineTooltipProps {}
 
+// Écran tactile : une infobulle qui s'ouvre au toucher fait avaler ce toucher par iOS
+// (bouton à toucher deux fois) et reste affichée ; on ne les montre qu'avec un vrai survol.
+const canHover = typeof window === 'undefined' || window.matchMedia('(hover: hover)').matches;
+
 const DEFAULT_TRANSITION_PROPS = {
     duration: 250,
     transition: 'fade',
@@ -43,6 +47,7 @@ const TooltipComponent = memo(
                 withArrow
                 withinPortal={withinPortal}
                 {...props}
+                disabled={!canHover || props.disabled}
             >
                 {children}
             </MantineTooltip>
