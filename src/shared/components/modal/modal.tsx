@@ -1,4 +1,5 @@
 import { Modal as MantineModal, ModalProps as MantineModalProps } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import {
     closeAllModals as closeAllModalsMantine,
     ContextModalProps,
@@ -132,6 +133,9 @@ export const ConfirmModal = ({
 export interface ModalsProviderProps extends MantineModalsProviderProps {}
 
 export const ModalsProvider = ({ children, ...rest }: ModalsProviderProps) => {
+    // Mobile : fenêtres en plein écran, glissant depuis le bas (les fenêtres centrées débordaient)
+    const isMobile = useMediaQuery('(max-width: 768px)');
+
     return (
         <MantineModalsProvider
             modalProps={{
@@ -149,17 +153,20 @@ export const ModalsProvider = ({ children, ...rest }: ModalsProviderProps) => {
                 closeButtonProps: {
                     icon: <Icon icon="x" size="xl" />,
                 },
+                fullScreen: isMobile,
                 overlayProps: {
                     backgroundOpacity: 0.5,
                     blur: 1,
                 },
-                radius: 'xl',
+                radius: isMobile ? 0 : 'xl',
                 scrollAreaComponent: ScrollArea,
-                transitionProps: {
-                    duration: 300,
-                    exitDuration: 300,
-                    transition: 'fade',
-                },
+                transitionProps: isMobile
+                    ? { duration: 250, exitDuration: 180, transition: 'slide-up' }
+                    : {
+                          duration: 300,
+                          exitDuration: 300,
+                          transition: 'fade',
+                      },
             }}
             {...rest}
         >

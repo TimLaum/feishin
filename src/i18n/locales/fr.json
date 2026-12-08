@@ -344,7 +344,9 @@
             "myLibrary": "Bibliothèque",
             "favorites": "Favoris",
             "radio": "Stations radio",
-            "collections": "Collections"
+            "collections": "Collections",
+            "webSearch": "Télécharger",
+            "newReleases": "Nouveautés"
         },
         "fullscreenPlayer": {
             "config": {

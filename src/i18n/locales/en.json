@@ -794,7 +794,7 @@
             "home": "Home",
             "radio": "Radio Stations",
             "myLibrary": "My Library",
-            "newReleases": "new releases",
+            "newReleases": "New releases",
             "nowPlaying": "Now Playing",
             "playlists": "Playlists",
             "search": "Search",
@@ -802,7 +802,7 @@
             "shared": "Shared Playlists",
             "sharedBy": "{{owner}}'s playlists",
             "tracks": "Tracks",
-            "webSearch": "web search"
+            "webSearch": "Web search"
         },
         "trackList": {
             "artistTracks": "Tracks by {{artist}}",

@@ -6,6 +6,7 @@ import { UpdateAvailableButton } from '/@/renderer/features/settings/components/
 import { useSettingSearchStore } from '/@/renderer/features/settings/store/search.store';
 import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useSettingsStoreActions } from '/@/renderer/store/settings.store';
 import { Button } from '/@/shared/components/button/button';
 import { Flex } from '/@/shared/components/flex/flex';
@@ -21,6 +22,7 @@ export const SettingsHeader = ({ showUpdateAvailable }: SettingsHeaderProps) => 
     const { t } = useTranslation();
     const { reset } = useSettingsStoreActions();
     const { search, setSearch } = useSettingSearchStore();
+    const isMobile = useIsMobile();
 
     const handleResetToDefault = () => {
         reset();
@@ -38,6 +40,23 @@ export const SettingsHeader = ({ showUpdateAvailable }: SettingsHeaderProps) => 
         });
     };
 
+    const actions = (
+        <Group pr={isMobile ? undefined : '2rem'} px={isMobile ? 'sm' : undefined} wrap="nowrap">
+            {showUpdateAvailable && <UpdateAvailableButton />}
+            <SearchInput
+                defaultValue={search}
+                onChange={(event) => setSearch(event.target.value.toLocaleLowerCase())}
+            />
+            <Button
+                onClick={openResetConfirmModal}
+                size={isMobile ? 'compact-sm' : undefined}
+                variant="default"
+            >
+                {t('common.resetToDefault')}
+            </Button>
+        </Group>
+    );
+
     return (
         <PageHeader>
             <LibraryHeaderBar>
@@ -45,18 +64,11 @@ export const SettingsHeader = ({ showUpdateAvailable }: SettingsHeaderProps) => 
                     <LibraryHeaderBar.Title>
                         {t('common.setting', { count: 2 })}
                     </LibraryHeaderBar.Title>
-                    <Group pr="2rem">
-                        {showUpdateAvailable && <UpdateAvailableButton />}
-                        <SearchInput
-                            defaultValue={search}
-                            onChange={(event) => setSearch(event.target.value.toLocaleLowerCase())}
-                        />
-                        <Button onClick={openResetConfirmModal} variant="default">
-                            {t('common.resetToDefault')}
-                        </Button>
-                    </Group>
+                    {!isMobile && actions}
                 </Flex>
             </LibraryHeaderBar>
+            {/* Mobile : hors de l'en-tête, dont les thèmes stylent les boutons en bouton lecture */}
+            {isMobile && actions}
         </PageHeader>
     );
 };
