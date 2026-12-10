@@ -819,6 +819,15 @@
         }
     },
     "player": {
+        "jam": "Jam",
+        "jamAdded": "Added to the jam",
+        "jamCopied": "Jam link copied",
+        "jamCopy": "Copy link",
+        "jamDescription": "Share the link: guests search and add songs to your queue, no account needed. Missing songs are downloaded.",
+        "jamEnded": "The jam has ended",
+        "jamError": "Could not start the jam",
+        "jamStart": "Start a jam",
+        "jamStop": "End",
         "addLast": "Last",
         "addNext": "Next",
         "addLastShuffled": "Last (shuffled)",

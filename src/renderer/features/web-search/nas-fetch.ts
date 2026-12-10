@@ -7,7 +7,7 @@ import { useAuthStore } from '/@/renderer/store/auth.store';
 // le fait valider par Navidrome. Rien à configurer. En local, seul le nom du
 // compte part (u=…) : l'API l'inscrit dans le tag DOWNLOADEDBY du fichier.
 export const NAS_LAN_BASE = 'http://192.168.1.20:8787';
-const NAS_PUBLIC_BASE = 'https://dl.utl.duckdns.org';
+export const NAS_PUBLIC_BASE = 'https://dl.utl.duckdns.org';
 
 const LAN_PROBE_TIMEOUT_MS = 1500;
 // Au-delà, on revérifie le chemin en arrière-plan (retour à la maison, départ…)

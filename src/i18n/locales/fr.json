@@ -1,5 +1,14 @@
 {
     "player": {
+        "jam": "Jam",
+        "jamAdded": "Ajouté au jam",
+        "jamCopied": "Lien du jam copié",
+        "jamCopy": "Copier le lien",
+        "jamDescription": "Partage le lien : les invités cherchent et ajoutent des titres à ta file, sans compte. Les titres absents sont téléchargés.",
+        "jamEnded": "Le jam est terminé",
+        "jamError": "Impossible de lancer le jam",
+        "jamStart": "Lancer un jam",
+        "jamStop": "Terminer",
         "repeat_all": "Répèter tout",
         "stop": "Stop",
         "repeat": "Répéter",
