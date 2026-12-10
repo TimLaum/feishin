@@ -159,11 +159,15 @@ export const useMediaSession = () => {
         // on les réaffirme TOUS à chaque `playing` (sinon le curseur seekto est ignoré),
         // sans seekbackward/seekforward.
         if (isIOS) {
+            // Lecture/Pause sans gestionnaire : iOS agit alors lui-même sur l'élément <audio>.
+            // Avec nos gestionnaires, après ~30 s de pause en arrière-plan iOS a suspendu la page
+            // et le bouton Lecture ne faisait plus rien (limite WebKit, bugs 243258 / 261858).
+            // Le store suit l'élément (événements play/pause, voir web-player-engine).
             const reassertTrackControls = () => {
                 mediaSession.setActionHandler('seekbackward', null);
                 mediaSession.setActionHandler('seekforward', null);
-                mediaSession.setActionHandler('play', handlePlay);
-                mediaSession.setActionHandler('pause', handlePause);
+                mediaSession.setActionHandler('play', null);
+                mediaSession.setActionHandler('pause', null);
                 mediaSession.setActionHandler('seekto', handleSeekTo);
                 mediaSession.setActionHandler('stop', handleStop);
                 mediaSession.setActionHandler('previoustrack', handlePreviousTrack);

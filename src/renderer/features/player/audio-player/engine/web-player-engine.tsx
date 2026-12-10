@@ -82,7 +82,21 @@ const isFullySeekable = (audio: HTMLAudioElement) =>
 
 // Journal du lecteur iPhone, envoyé à l'API musique (docker logs music-download-api, « [ios] »)
 // pour comprendre ce qui se passe sur le téléphone, écran verrouillé compris
-const trace: string[] = [];
+const TRACE_KEY = 'feishin-ios-trace';
+const trace: string[] = (() => {
+    try {
+        return JSON.parse(localStorage.getItem(TRACE_KEY) || '[]');
+    } catch {
+        return [];
+    }
+})();
+const saveTrace = () => {
+    try {
+        localStorage.setItem(TRACE_KEY, JSON.stringify(trace));
+    } catch {
+        // stockage indisponible : le journal reste en mémoire
+    }
+};
 const songOf = (src: string) => {
     if (!src || src.startsWith('data:')) return '-';
     const url = new URL(src, window.location.href);
@@ -96,15 +110,23 @@ export const iosTrace = (event: string, audio?: HTMLAudioElement, extra = '') =>
         `${new Date().toISOString().slice(11, 23)} ${event}${state}${extra ? ' ' + extra : ''}`,
     );
     if (trace.length > 300) trace.splice(0, trace.length - 300);
+    saveTrace();
 };
 const flushTrace = () => {
     if (!trace.length) return;
     const lines = trace.splice(0);
+    saveTrace();
     nasFetch('/ios-log', {
         body: JSON.stringify({ lines, visible: document.visibilityState }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
     }).catch(() => undefined);
+};
+
+// Session audio « lecture » (iOS 17+) : par défaut « auto », qu'iOS peut couper en arrière-plan
+const assertPlaybackSession = () => {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== 'playback') session.type = 'playback';
 };
 
 // Position visée par le rechargement en cours (un seul à la fois)
@@ -445,13 +467,40 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             iosTrace(e.type, audio, e.type === 'error' ? `code=${audio.error?.code}` : '');
         };
         events.forEach((type) => document.addEventListener(type, onEvent, true));
+        // Lecture/Pause de l'écran verrouillé faits par iOS sur l'élément : le store suit. La pause
+        // de fin de titre (ended) n'en est pas une, l'enchaînement s'en charge.
+        const syncStatus = (e: Event) => {
+            const audio = e.target;
+            if (!(audio instanceof HTMLAudioElement) || !audio.src || audio.src.startsWith('data:'))
+                return;
+            const status = usePlayerStoreBase.getState().player.status;
+            if (e.type === 'play' && status !== PlayerStatus.PLAYING) {
+                iosTrace('ios-lecture', audio);
+                usePlayerStoreBase.setState((state) => {
+                    state.player.status = PlayerStatus.PLAYING;
+                });
+            } else if (e.type === 'pause' && !audio.ended && status === PlayerStatus.PLAYING) {
+                iosTrace('ios-pause', audio);
+                usePlayerStoreBase.setState((state) => {
+                    state.player.status = PlayerStatus.PAUSED;
+                });
+            }
+            if (e.type === 'play') assertPlaybackSession();
+        };
+        document.addEventListener('play', syncStatus, true);
+        document.addEventListener('pause', syncStatus, true);
+        assertPlaybackSession();
+        flushTrace();
         const onHide = () => {
             iosTrace(`page ${document.visibilityState}`);
             if (document.visibilityState === 'hidden') flushTrace();
+            else assertPlaybackSession();
         };
         document.addEventListener('visibilitychange', onHide);
         const id = setInterval(flushTrace, 15_000);
         return () => {
+            document.removeEventListener('play', syncStatus, true);
+            document.removeEventListener('pause', syncStatus, true);
             events.forEach((type) => document.removeEventListener(type, onEvent, true));
             document.removeEventListener('visibilitychange', onHide);
             clearInterval(id);
