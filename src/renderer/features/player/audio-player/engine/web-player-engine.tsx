@@ -3,6 +3,8 @@ import type ReactPlayer from 'react-player';
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
+import packageJson from '../../../../../../package.json';
+
 import { AudioPlayer, PlayerOnProgressProps } from '/@/renderer/features/player/audio-player/types';
 import { convertToLogVolume } from '/@/renderer/features/player/audio-player/utils/player-utils';
 import { nasFetch } from '/@/renderer/features/web-search/nas-fetch';
@@ -490,6 +492,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         document.addEventListener('play', syncStatus, true);
         document.addEventListener('pause', syncStatus, true);
         assertPlaybackSession();
+        iosTrace(`démarrage v${packageJson.version}`);
         flushTrace();
         const onHide = () => {
             iosTrace(`page ${document.visibilityState}`);

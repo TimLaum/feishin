@@ -4,10 +4,12 @@ import {
     PersistQueryClientProvider,
 } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
+import isElectron from 'is-electron';
 import { createRoot } from 'react-dom/client';
 
 import { App } from '/@/renderer/app';
 import { queryClient } from '/@/renderer/lib/react-query';
+import { usePlayerStoreBase } from '/@/renderer/store';
 import { startTauriMigrationExport } from '/@/renderer/tauri-migration-export';
 
 function createIDBPersister(idbValidKey: IDBValidKey = 'reactQuery') {
@@ -29,6 +31,34 @@ const indexedDbPersister = createIDBPersister('feishin');
 // Version web mise à jour pendant que l'appli était ouverte : les morceaux de code de l'ancienne
 // version n'existent plus (« text/html is not a valid JavaScript MIME type »). On recharge sur la
 // nouvelle, une seule fois par minute pour ne jamais boucler.
+// Appli web installée (iPhone) : reprise depuis la mémoire sans rechargement, elle gardait
+// l'ancienne version des heures. Au retour au premier plan, recherche de mise à jour ; la nouvelle
+// version installée (skipWaiting + clientsClaim), rechargement dès que rien ne joue.
+if (!isElectron() && 'serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let updated = false;
+    const reloadIfIdle = () => {
+        if (!updated || document.visibilityState !== 'visible') return;
+        if (usePlayerStoreBase.getState().player.status === 'playing') return;
+        window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Première installation : pas une mise à jour
+        if (!hadController) return;
+        updated = true;
+        reloadIfIdle();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        reloadIfIdle();
+        navigator.serviceWorker
+            .getRegistration()
+            .then((registration) => registration?.update())
+            .catch(() => undefined);
+    });
+    usePlayerStoreBase.subscribe((state) => state.player.status, reloadIfIdle);
+}
+
 window.addEventListener('vite:preloadError', (event) => {
     let last = 0;
     try {
