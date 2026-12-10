@@ -103,7 +103,6 @@ const flushTrace = () => {
     nasFetch('/ios-log', {
         body: JSON.stringify({ lines, visible: document.visibilityState }),
         headers: { 'Content-Type': 'application/json' },
-        keepalive: true,
         method: 'POST',
     }).catch(() => undefined);
 };
@@ -225,6 +224,15 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             slot2Ref.current?.getInternalPlayer()?.pause();
         },
         play() {
+            // iPhone : un seul élément, une pause juste avant interromprait la lecture lancée
+            // dans le geste (voir l'abonnement au statut plus bas)
+            if (singleElement) {
+                player1Ref.current
+                    ?.getInternalPlayer()
+                    ?.play()
+                    ?.catch(() => undefined);
+                return;
+            }
             player1Ref.current?.getInternalPlayer()?.pause();
             slot2Ref.current?.getInternalPlayer()?.pause();
             if (playerNum === 1) {
@@ -410,10 +418,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                 iosTrace(`statut ${status}`, audio);
                 if (status !== PlayerStatus.PLAYING) return;
                 if (!audio.paused || !audio.src || audio.src.startsWith('data:')) return;
-                audio.play().catch((e) => {
-                    iosTrace('play-refus', audio, String(e?.name));
-                    reloadAt(audio, audio.currentTime, true);
-                });
+                audio.play().catch((e) => iosTrace('play-refus', audio, String(e?.name)));
             },
         );
     }, [singleElement]);

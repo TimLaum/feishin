@@ -3,6 +3,7 @@ import { debounce } from 'lodash';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { iosTrace } from '/@/renderer/features/player/audio-player/engine/web-player-engine';
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
@@ -97,6 +98,7 @@ export const useMediaSession = () => {
         }
 
         const handleNextTrack = () => {
+            iosTrace('écran suivant');
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
                 return;
             }
@@ -105,6 +107,7 @@ export const useMediaSession = () => {
         };
 
         const handlePreviousTrack = () => {
+            iosTrace('écran précédent');
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
                 return;
             }
@@ -115,10 +118,12 @@ export const useMediaSession = () => {
         mediaSession.setActionHandler('nexttrack', handleNextTrack);
 
         const handlePause = () => {
+            iosTrace('écran pause');
             playerRef.current.mediaPause();
         };
 
         const handlePlay = () => {
+            iosTrace('écran lecture');
             playerRef.current.mediaPlay();
         };
 
@@ -128,6 +133,7 @@ export const useMediaSession = () => {
         mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
 
         const handleSeekTo = (e: MediaSessionActionDetails) => {
+            iosTrace('écran saut', undefined, `vers=${e.seekTime ?? e.seekOffset}`);
             if (isRadioActiveRef.current && isRadioPlayingRef.current) {
                 return;
             }
@@ -141,6 +147,7 @@ export const useMediaSession = () => {
         };
 
         const handleStop = () => {
+            iosTrace('écran stop');
             playerRef.current.mediaStop();
         };
 
@@ -330,11 +337,15 @@ export const useMediaSession = () => {
             );
             if (audio.paused && otherPlaying) return;
 
-            mediaSession.setPositionState?.({
-                duration: audio.duration,
-                playbackRate: audio.playbackRate || 1,
-                position: Math.min(audio.currentTime, audio.duration),
-            });
+            try {
+                mediaSession.setPositionState?.({
+                    duration: audio.duration,
+                    playbackRate: audio.playbackRate || 1,
+                    position: Math.min(audio.currentTime, audio.duration),
+                });
+            } catch (error) {
+                iosTrace('position-refusée', audio, String((error as Error)?.message));
+            }
         };
 
         events.forEach((name) => document.addEventListener(name, syncPosition, true));
