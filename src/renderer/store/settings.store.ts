@@ -1099,15 +1099,15 @@ export type VersionedSettings = SettingsState & { version: number };
 
 export const playerItems: SortableItem<PlayerItem>[] = [
     {
-        disabled: true,
+        disabled: false,
         id: PlayerItem.ALBUM,
     },
     {
-        disabled: true,
+        disabled: false,
         id: PlayerItem.ARTIST,
     },
     {
-        disabled: true,
+        disabled: false,
         id: PlayerItem.TITLE,
     },
     {
@@ -2986,10 +2986,19 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     }
                 }
 
+                if (version < 39) {
+                    // Fork : le grand lecteur n'affichait que la pochette (tout désactivé par défaut)
+                    for (const item of state.general.playerItems) {
+                        if (['album', 'artist', 'title'].includes(item.id)) {
+                            item.disabled = false;
+                        }
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 38,
+            version: 39,
         },
     ),
 );

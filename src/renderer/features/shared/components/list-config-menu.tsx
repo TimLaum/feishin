@@ -123,7 +123,8 @@ export const ListConfigMenu = ({ buttonProps, ...formProps }: ListConfigMenuProp
                     innerProps: formProps,
                     modal: 'listConfigSettings',
                     size: 'xl',
-                    withCloseButton: false,
+                    // Plein écran sur mobile : la croix est la seule sortie
+                    withCloseButton: window.matchMedia('(max-width: 768px)').matches,
                 });
             }}
         />

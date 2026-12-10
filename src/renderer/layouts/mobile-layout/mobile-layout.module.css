@@ -7,12 +7,16 @@
         'player'
         'tab-bar';
     grid-template-rows: 0 minmax(0, 1fr) auto auto;
-    grid-template-columns: 1fr;
+
+    /* minmax(0, 1fr) : un titre long du mini lecteur élargissait toute la page (1fr = min-content) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
     width: 100vw;
     height: 100vh;
     height: 100dvh;
-    overflow: hidden;
+
+    /* clip et non hidden : iOS ne peut plus faire glisser la page (focus d'un champ) sans retour */
+    overflow: clip;
 
     /* Appui long = menu contextuel de l'app, pas l'aperçu de lien ni la sélection d'iOS */
     user-select: none;

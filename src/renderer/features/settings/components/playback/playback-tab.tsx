@@ -8,6 +8,7 @@ import { EqSettings } from '/@/renderer/features/settings/components/playback/eq
 import { PlayerFilterSettings } from '/@/renderer/features/settings/components/playback/player-filter-settings';
 import { TranscodeSettings } from '/@/renderer/features/settings/components/playback/transcode-settings';
 import { useSettingsStore } from '/@/renderer/store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Stack } from '/@/shared/components/stack/stack';
 import { PlayerType } from '/@/shared/types/types';
@@ -38,7 +39,7 @@ export const PlaybackTab = memo(() => {
         <Stack gap="md">
             <AudioSettings />
             <Suspense fallback={<></>}>{hasFancyAudio && <MpvSettings />}</Suspense>
-            <EqSettings />
+            {!isIOS && <EqSettings />}
             <Divider />
             <TranscodeSettings />
             <Divider />

@@ -404,10 +404,15 @@ export const PlayButtonGroupPopover = ({
                                     icon={button.icon}
                                     isSecondary={button.secondary}
                                     loading={loading === button.type}
-                                    onClick={() => onPlay(button.type)}
-                                    onLongPress={() =>
-                                        onPlay(LONG_PRESS_PLAY_BEHAVIOR[button.type])
-                                    }
+                                    // Refermé au choix : il restait par-dessus la confirmation
+                                    onClick={() => {
+                                        onPlay(button.type);
+                                        onClose?.();
+                                    }}
+                                    onLongPress={() => {
+                                        onPlay(LONG_PRESS_PLAY_BEHAVIOR[button.type]);
+                                        onClose?.();
+                                    }}
                                 />
                             </Tooltip>
                         </motion.div>

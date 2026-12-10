@@ -108,7 +108,7 @@ const AppShell = memo(function AppShell() {
                     <AppRouter />
                 </PlayerProvider>
             </WebAudioContext.Provider>
-            <ReleaseNotesModal />
+            {isElectron() && <ReleaseNotesModal />}
             <Suspense fallback={null}>
                 <UpdateAvailableDialog />
                 <UpdateReadyDialog />

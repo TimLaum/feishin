@@ -98,12 +98,18 @@ interface UseItemImageUrlProps {
     useRemoteUrl?: boolean;
 }
 
+// Les tailles réglées sont en pixels CSS : un écran haute densité (iPhone, 3 pixels physiques
+// par pixel CSS) recevait des pochettes floues. Plafond x2 pour ne pas tripler le poids des
+// grilles ; 0 (image d'origine) reste 0.
+const scaleRes = (size: number) =>
+    size ? Math.round(size * Math.min(window.devicePixelRatio || 1, 2)) : size;
+
 export const useItemImageUrl = (args: UseItemImageUrlProps) => {
     const { id, imageUrl, itemType, size, type, useRemoteUrl } = args;
     const serverId = useCurrentServerId();
 
     const imageRes = useImageRes();
-    const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const sizeByType: number | undefined = type ? scaleRes(imageRes[type]) : undefined;
     const isOffline = useIsOffline();
 
     return useMemo(() => {
@@ -151,7 +157,7 @@ export const useItemImageRequest = (args: UseItemImageUrlProps) => {
     const serverId = useCurrentServerId();
 
     const imageRes = useImageRes();
-    const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const sizeByType: number | undefined = type ? scaleRes(imageRes[type]) : undefined;
     const isOffline = useIsOffline();
 
     return useMemo(() => {
@@ -205,7 +211,7 @@ export function getItemImageRequest(args: UseItemImageUrlProps) {
     const serverId = (args.serverId || currentServerId) as string;
 
     const imageRes = useSettingsStore.getState().general.imageRes;
-    const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const sizeByType: number | undefined = type ? scaleRes(imageRes[type]) : undefined;
 
     if (imageUrl) {
         return {
@@ -244,7 +250,7 @@ export function getItemImageUrl(args: UseItemImageUrlProps) {
     const serverId = (args.serverId || currentServerId) as string;
 
     const imageRes = useSettingsStore.getState().general.imageRes;
-    const sizeByType: number | undefined = type ? imageRes[type] : undefined;
+    const sizeByType: number | undefined = type ? scaleRes(imageRes[type]) : undefined;
 
     if (imageUrl) {
         return imageUrl;

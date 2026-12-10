@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +29,7 @@ export const AnalyticsSettings = memo(() => {
                 />
             ),
             description: t('setting.analyticsEnable_description'),
+            isHidden: !isElectron(),
             title: t('setting.analyticsEnable'),
         },
     ];

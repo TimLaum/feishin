@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -54,7 +55,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.buttonSize', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.buttonSize'),
         },
         {
@@ -217,7 +218,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.sidebarImageEnabled', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.sidebarImageEnabled'),
         },
         {
@@ -267,7 +268,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.volumeWheelStep', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.volumeWheelStep'),
         },
         {
@@ -289,7 +290,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.volumeWidth', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.volumeWidth'),
         },
         {
@@ -328,7 +329,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.playerbarSlider', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.playerbarSlider'),
         },
         ...(playerbarSlider?.type === PlayerbarSliderType.WAVEFORM
@@ -539,7 +540,7 @@ export const ControlSettings = memo(() => {
             description: t('setting.microtonalPitchControls', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.microtonalPitchControls'),
         },
     ];

@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { ChangeEvent, memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -307,6 +308,7 @@ export const SidebarSettings = memo(() => {
             description: t('setting.sidebarCollapsedNavigation', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.sidebarCollapsedNavigation'),
         },
         {
@@ -326,6 +328,7 @@ export const SidebarSettings = memo(() => {
             description: t('setting.showQueueInSidebar', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.showQueueInSidebar'),
         },
         {
@@ -345,6 +348,7 @@ export const SidebarSettings = memo(() => {
             description: t('setting.showLyricsInSidebar', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.showLyricsInSidebar'),
         },
         {
@@ -364,6 +368,7 @@ export const SidebarSettings = memo(() => {
             description: t('setting.showVisualizerInSidebar', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.showVisualizerInSidebar'),
         },
         {
@@ -383,6 +388,7 @@ export const SidebarSettings = memo(() => {
             description: t('setting.combinedLyricsAndVisualizer', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.combinedLyricsAndVisualizer'),
         },
     ];

@@ -10,6 +10,7 @@ import {
 import { shallow } from 'zustand/shallow';
 
 import { useHotkeys } from '/@/renderer/hooks/use-hotkeys';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useSettingsStore } from '/@/renderer/store';
 import { ActionIcon, ActionIconProps } from '/@/shared/components/action-icon/action-icon';
 import { Box } from '/@/shared/components/box/box';
@@ -35,6 +36,7 @@ export const SearchInput = ({
     const ref = useRef<HTMLInputElement>(null);
     const binding = useSettingsStore((state) => state.hotkeys.bindings.localSearch, shallow);
     const [isInputMode, setIsInputMode] = useState(false);
+    const isMobile = useIsMobile();
 
     useHotkeys([
         [
@@ -100,23 +102,37 @@ export const SearchInput = ({
     const shouldShowInput = isInputMode || hasValue;
     const shouldExpand = isInputMode || hasValue;
 
+    // Mobile : ouvert, le champ recouvre toute sa ligne. À 200 px dans une ligne déjà pleine,
+    // tout s'écrasait et iOS faisait glisser l'en-tête pour montrer le champ, sans retour
+    const overlay = isMobile && !fillContainer && Boolean(shouldExpand);
+
     const containerStyle: CSSProperties = useMemo(
         () => ({
             display: 'inline-flex',
             overflow: 'hidden',
-            position: 'relative',
-            transition: 'width 0.3s ease-in-out',
-            ...(fillContainer
+            ...(overlay
                 ? {
-                      flex: '1 1 0',
-                      minWidth: 0,
-                      width: shouldExpand ? '100%' : '36px',
+                      background: 'var(--theme-colors-background)',
+                      left: 8,
+                      position: 'absolute',
+                      right: 8,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 30,
                   }
                 : {
-                      width: shouldExpand ? '200px' : '36px',
+                      position: 'relative',
+                      transition: 'width 0.3s ease-in-out',
+                      ...(fillContainer
+                          ? {
+                                flex: '1 1 0',
+                                minWidth: 0,
+                                width: shouldExpand ? '100%' : '36px',
+                            }
+                          : { width: shouldExpand ? '200px' : '36px' }),
                   }),
         }),
-        [fillContainer, shouldExpand],
+        [fillContainer, overlay, shouldExpand],
     );
 
     const buttonStyle: CSSProperties = useMemo(
@@ -145,7 +161,7 @@ export const SearchInput = ({
         <Box style={containerStyle}>
             <TextInput
                 leftSection={<Icon icon="search" />}
-                maw={fillContainer ? '100%' : '20dvw'}
+                maw={fillContainer || overlay ? '100%' : '20dvw'}
                 {...inputProps}
                 onBlur={handleBlur}
                 onChange={onChange}

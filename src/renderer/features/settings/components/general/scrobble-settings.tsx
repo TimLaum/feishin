@@ -11,6 +11,7 @@ import {
     useSettingsStore,
     useSettingsStoreActions,
 } from '/@/renderer/store/settings.store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { Select } from '/@/shared/components/select/select';
 import { Slider } from '/@/shared/components/slider/slider';
@@ -174,7 +175,7 @@ export const ScrobbleSettings = memo(() => {
             description: t('setting.notify', {
                 context: 'description',
             }),
-            isHidden: !('Notification' in window),
+            isHidden: isIOS || !('Notification' in window),
             title: t('setting.notify'),
         },
     ];

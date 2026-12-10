@@ -15,6 +15,7 @@ import {
     usePlaybackType,
     useSettingsStoreActions,
 } from '/@/renderer/store/settings.store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { logger } from '/@/renderer/utils/logger';
 import { hasFeature } from '/@/shared/api/utils';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -167,7 +168,7 @@ export const AudioSettings = memo(() => {
                 </Group>
             ),
             description: t('setting.audioPlayer', { context: 'description' }),
-            isHidden: !isElectron() && !isJukeboxSupported,
+            isHidden: !isElectron() || (!isElectron() && !isJukeboxSupported),
             note: status === PlayerStatus.PLAYING ? t('common.playerMustBePaused') : undefined,
             title: t('setting.audioPlayer'),
         },
@@ -204,7 +205,7 @@ export const AudioSettings = memo(() => {
                 />
             ),
             description: t('setting.webAudio', { context: 'description' }),
-            isHidden: settings.type !== PlayerType.WEB,
+            isHidden: isIOS || settings.type !== PlayerType.WEB,
             note: t('common.restartRequired'),
             title: t('setting.webAudio'),
         },
@@ -235,6 +236,7 @@ export const AudioSettings = memo(() => {
                 />
             ),
             description: t('setting.audioFadeOnStatusChange', { context: 'description' }),
+            isHidden: isIOS,
             title: t('setting.audioFadeOnStatusChange'),
         },
     ];

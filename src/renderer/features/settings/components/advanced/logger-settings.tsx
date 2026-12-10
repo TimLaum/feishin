@@ -159,6 +159,7 @@ export const LoggerSettings = memo(() => {
             description: t('setting.logLevel', {
                 context: 'description',
             }),
+            isHidden: !isElectron(),
             title: t('setting.logLevel'),
         },
     ];

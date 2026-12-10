@@ -584,7 +584,7 @@ export const ApplicationSettings = memo(() => {
             description: t('setting.sidePlayQueueStyle', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.sidePlayQueueStyle'),
         },
         {
@@ -606,7 +606,7 @@ export const ApplicationSettings = memo(() => {
             description: t('setting.sidePlayQueueLayout', {
                 context: 'description',
             }),
-            isHidden: settings.sideQueueType !== 'sideQueue',
+            isHidden: !isElectron() || settings.sideQueueType !== 'sideQueue',
             title: t('setting.sidePlayQueueLayout'),
         },
         {
@@ -731,7 +731,7 @@ export const ApplicationSettings = memo(() => {
             description: t('setting.playerbarOpenDrawer', {
                 context: 'description',
             }),
-            isHidden: false,
+            isHidden: !isElectron(),
             title: t('setting.playerbarOpenDrawer'),
         },
         {
