@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { createCallable } from 'react-call';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 
 import { AlbumArtistContextMenu } from '/@/renderer/features/context-menu/menus/album-artist-context-menu';
 import { AlbumContextMenu } from '/@/renderer/features/context-menu/menus/album-context-menu';
@@ -37,6 +37,15 @@ export const ContextMenuController = createCallable<ContextMenuControllerProps, 
 
         const triggerRef = useRef<HTMLDivElement>(null);
         const isExecuted = useRef<boolean>(false);
+
+        // Changement de page (bouton, onglet, « Aller à ») : le menu ouvert n'a plus lieu d'être.
+        // Chemin et non `key` : avec le routeur par hash, une navigation par lien garde la clé « default »
+        const { pathname, search } = useLocation();
+        const route = pathname + search;
+        const openedAt = useRef(route);
+        useEffect(() => {
+            if (route !== openedAt.current) call.end();
+        }, [call, route]);
 
         useEffect(() => {
             if (isExecuted.current) {

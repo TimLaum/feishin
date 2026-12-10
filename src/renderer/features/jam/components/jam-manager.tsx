@@ -22,7 +22,9 @@ const POLL_MS = 3000;
 const QUEUE_SHARED = 50;
 
 interface JamCommand {
-    op: 'down' | 'next' | 'up';
+    op: 'after' | 'down' | 'next' | 'up';
+    // op « after » (glisser-déposer) : entrée après laquelle placer
+    target?: string;
     uid: string;
 }
 
@@ -62,12 +64,15 @@ const insertPosition = () => {
 
 // Déplacements demandés depuis la page invités
 // shortcut: en lecture aléatoire, déplace dans l'ordre de la file et non dans l'ordre de lecture
-const applyCommand = ({ op, uid }: JamCommand) => {
+const applyCommand = ({ op, target, uid }: JamCommand) => {
     const { current, next } = upcoming();
     const i = next.findIndex((song) => song._uniqueId === uid);
     if (!current || i === -1) return;
     const { moveSelectedTo } = usePlayerStoreBase.getState();
     if (op === 'next' && i > 0) moveSelectedTo([next[i]], current._uniqueId, 'bottom');
+    if (op === 'after' && target && target !== uid && next.some((s) => s._uniqueId === target)) {
+        moveSelectedTo([next[i]], target, 'bottom');
+    }
     if (op === 'up' && i > 0) moveSelectedTo([next[i]], next[i - 1]._uniqueId, 'top');
     if (op === 'down' && i < next.length - 1) {
         moveSelectedTo([next[i]], next[i + 1]._uniqueId, 'bottom');

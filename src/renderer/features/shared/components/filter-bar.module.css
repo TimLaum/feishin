@@ -3,3 +3,18 @@
     padding: var(--theme-spacing-xs);
     border-bottom: 1px solid var(--theme-colors-border);
 }
+
+@media (width <= 768px) {
+    .filter-bar {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-bar [class*='mantine-Group-root'] {
+        flex-wrap: nowrap !important;
+    }
+}

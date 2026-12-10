@@ -26,3 +26,21 @@
 .divider-cell {
     padding: var(--theme-spacing-md) 0;
 }
+
+/* Mobile : curseurs et sélecteurs segmentés sur toute la largeur, libellé au-dessus
+   (les repères des curseurs se chevauchaient dans la demi-largeur) */
+@media (width <= 768px) {
+    .table tr:has([class*='mantine-Slider-root'], [class*='mantine-SegmentedControl-root']) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .table tr:has([class*='mantine-Slider-root'], [class*='mantine-SegmentedControl-root']) .th {
+        width: 100%;
+        padding-bottom: 0;
+    }
+
+    .table tr:has([class*='mantine-Slider-root'], [class*='mantine-SegmentedControl-root']) .control {
+        padding: var(--theme-spacing-sm) 0 var(--theme-spacing-lg);
+    }
+}

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'r
 import { AudioPlayer, PlayerOnProgressProps } from '/@/renderer/features/player/audio-player/types';
 import { convertToLogVolume } from '/@/renderer/features/player/audio-player/utils/player-utils';
 import { nasFetch } from '/@/renderer/features/web-search/nas-fetch';
+import { usePlayerStoreBase } from '/@/renderer/store';
 import { logger } from '/@/renderer/utils/logger';
 import { PlayerStatus } from '/@/shared/types/types';
 
@@ -360,6 +361,24 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         networkRetryCount1.current = 0;
         networkRetryCount2.current = 0;
     }, [src1, src2]);
+
+    // iPhone : play() dans le même temps que l'appui sur Lecture. Le passage par le rendu React
+    // l'appelait après coup, hors du geste : une fois la session audio rendue par iOS (pause
+    // d'environ une minute), il refusait et rien ne repartait. L'abonnement au store est appelé
+    // de façon synchrone par l'action du bouton, donc encore dans le geste.
+    useEffect(() => {
+        if (!singleElement) return undefined;
+        return usePlayerStoreBase.subscribe(
+            (state) => state.player.status,
+            (status) => {
+                const audio = player1Ref.current?.getInternalPlayer();
+                if (status !== PlayerStatus.PLAYING || !(audio instanceof HTMLAudioElement)) return;
+                const src = audio.currentSrc || audio.src;
+                if (!audio.paused || !src || src.startsWith('data:')) return;
+                audio.play().catch(() => reloadAt(audio, audio.currentTime, true));
+            },
+        );
+    }, [singleElement]);
 
     // Surveillance iPhone : reprise après une longue pause, lecture figée (voir reloadAt)
     const pausedAt = useRef(0);

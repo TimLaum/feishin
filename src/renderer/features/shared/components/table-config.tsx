@@ -22,6 +22,7 @@ import {
     ListConfigBooleanControl,
     ListConfigTable,
 } from '/@/renderer/features/shared/components/list-config-menu';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import {
     type DataTableProps,
     ItemListSettings,
@@ -396,6 +397,9 @@ export const TableConfig = ({
         setSettings,
     ]);
 
+    // Mobile : les listes imposent leurs colonnes (item-table-list), ce réglage n'y sert pas
+    const isMobile = useIsMobile();
+
     return (
         <>
             {section === 'general' && (
@@ -406,7 +410,7 @@ export const TableConfig = ({
                     )}
                 </>
             )}
-            {section === 'columns' && (
+            {section === 'columns' && !isMobile && (
                 <TableColumnConfig
                     data={tableColumnsData}
                     enablePinColumnButtons={enablePinColumnButtons}

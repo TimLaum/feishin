@@ -294,3 +294,9 @@
         );
     }
 }
+
+@media (width <= 768px) {
+    .height-100 {
+        overflow-x: hidden !important;
+    }
+}

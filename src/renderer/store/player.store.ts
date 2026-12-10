@@ -2407,3 +2407,69 @@ function toQueueSong(item: Song): QueueSong {
         _uniqueId: nanoid(),
     };
 }
+
+// Fork : en lecture aléatoire, la file est rangée physiquement dans l'ordre de lecture, comme
+// Spotify. L'aléatoire d'origine ne change que l'ordre de lecture (indexes dans
+// queue.shuffled) : la file affichée, ses déplacements et celle du jam suivaient l'ordre normal.
+// Après chaque changement, `default` prend l'ordre de lecture et `shuffled` devient l'identité ;
+// la position (index dans l'ordre de lecture) ne change pas, le reste du code est inchangé.
+// L'ordre d'origine est gardé pour le retrouver en coupant l'aléatoire.
+const ORIGINAL_ORDER_KEY = 'feishin-shuffle-original';
+
+const readOriginalOrder = (): null | string[] => {
+    try {
+        return JSON.parse(localStorage.getItem(ORIGINAL_ORDER_KEY) || 'null');
+    } catch {
+        return null;
+    }
+};
+
+const writeOriginalOrder = (order: null | string[]) => {
+    try {
+        if (order) localStorage.setItem(ORIGINAL_ORDER_KEY, JSON.stringify(order));
+        else localStorage.removeItem(ORIGINAL_ORDER_KEY);
+    } catch {
+        // stockage indisponible : l'ordre d'origine sera perdu au rechargement
+    }
+};
+
+let originalOrder = readOriginalOrder();
+
+const isIdentity = (indexes: number[]) => indexes.every((value, i) => value === i);
+
+usePlayerStoreBase.subscribe(
+    (state) => [state.player.shuffle, state.queue.shuffled, state.queue.default] as const,
+    ([shuffle, shuffled, order], [previousShuffle]) => {
+        if (shuffle === PlayerShuffle.TRACK) {
+            if (shuffled.length !== order.length || isIdentity(shuffled)) return;
+            // File remplacée (nouvelle lecture) : son ordre devient l'ordre d'origine ; simple
+            // ajout : on garde l'ordre d'origine connu, les nouveaux titres y seront placés au retour
+            const known = new Set(originalOrder ?? []);
+            if (!originalOrder || order.filter((id) => known.has(id)).length < order.length / 2) {
+                originalOrder = [...order];
+                writeOriginalOrder(originalOrder);
+            }
+            usePlayerStoreBase.setState((state) => {
+                state.queue.default = state.queue.shuffled.map((i) => state.queue.default[i]);
+                state.queue.shuffled = state.queue.default.map((_, i) => i);
+            });
+            return;
+        }
+        if (previousShuffle !== PlayerShuffle.TRACK || !originalOrder) return;
+        const saved = originalOrder;
+        originalOrder = null;
+        writeOriginalOrder(null);
+        usePlayerStoreBase.setState((state) => {
+            const current = state.queue.default[state.player.index];
+            const present = new Set(state.queue.default);
+            const restored = saved.filter((id) => present.has(id));
+            const kept = new Set(restored);
+            // Titres ajoutés pendant l'aléatoire : juste après le titre en cours
+            const added = state.queue.default.filter((id) => !kept.has(id));
+            const at = current ? restored.indexOf(current) + 1 : restored.length;
+            state.queue.default = [...restored.slice(0, at), ...added, ...restored.slice(at)];
+            if (current) state.player.index = state.queue.default.indexOf(current);
+        });
+    },
+    { equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] },
+);

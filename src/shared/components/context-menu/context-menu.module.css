@@ -113,6 +113,8 @@
         position: fixed !important;
         inset: auto 8px calc(8px + env(safe-area-inset-bottom)) !important;
         min-width: 0 !important;
+        border-radius: 14px;
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
         transform: none !important;
     }
 

@@ -26,6 +26,26 @@ function createIDBPersister(idbValidKey: IDBValidKey = 'reactQuery') {
 
 const indexedDbPersister = createIDBPersister('feishin');
 
+// Version web mise à jour pendant que l'appli était ouverte : les morceaux de code de l'ancienne
+// version n'existent plus (« text/html is not a valid JavaScript MIME type »). On recharge sur la
+// nouvelle, une seule fois par minute pour ne jamais boucler.
+window.addEventListener('vite:preloadError', (event) => {
+    let last = 0;
+    try {
+        last = Number(sessionStorage.getItem('feishin-chunk-reload')) || 0;
+    } catch {
+        /* stockage indisponible : on recharge quand même */
+    }
+    if (Date.now() - last < 60_000) return;
+    event.preventDefault();
+    try {
+        sessionStorage.setItem('feishin-chunk-reload', String(Date.now()));
+    } catch {
+        /* idem */
+    }
+    window.location.reload();
+});
+
 startTauriMigrationExport();
 
 createRoot(document.getElementById('root')!).render(

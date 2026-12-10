@@ -17,8 +17,29 @@ interface RouterErrorFallbackProps {
     resetErrorBoundary: () => void;
 }
 
+// Morceau de code d'une version remplacée entre-temps (version web mise à jour) : on recharge
+// sur la nouvelle au lieu d'afficher l'erreur, une fois par minute au plus (voir main.tsx)
+const isStaleChunkError = (error: Error) =>
+    /MIME type|dynamically imported module|Importing a module script failed/i.test(
+        error?.message ?? '',
+    );
+
+const reloadForStaleChunk = () => {
+    try {
+        const last = Number(sessionStorage.getItem('feishin-chunk-reload')) || 0;
+        if (Date.now() - last < 60_000) return false;
+        sessionStorage.setItem('feishin-chunk-reload', String(Date.now()));
+    } catch {
+        /* stockage indisponible : on recharge quand même */
+    }
+    window.location.reload();
+    return true;
+};
+
 const RouterErrorFallback = ({ error, resetErrorBoundary }: RouterErrorFallbackProps) => {
     const { t } = useTranslation();
+
+    if (isStaleChunkError(error) && reloadForStaleChunk()) return null;
 
     const handleRefresh = () => {
         window.location.reload();

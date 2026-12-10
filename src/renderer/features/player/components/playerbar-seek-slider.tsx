@@ -65,6 +65,8 @@ export const PlayerbarSeekSlider = ({ max, min }: PlayerbarSeekSliderProps) => {
             onClick={(e) => {
                 e?.stopPropagation();
             }}
+            // Le grand lecteur mobile se ferme en glissant : ce geste-là ne doit pas partir d'ici
+            onPointerDown={(e) => e.stopPropagation()}
             size={6}
             value={isSeeking ? seekValue : currentTime}
             w="100%"

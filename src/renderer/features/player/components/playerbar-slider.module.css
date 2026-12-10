@@ -88,3 +88,17 @@
     min-width: 0;
     height: 100%;
 }
+
+/* Tactile : on touche n'importe où sur une bande de 36 px (la barre reste fine) puis on glisse ;
+   point toujours visible (pas de survol sur téléphone) */
+@media (hover: none) {
+    .root {
+        justify-content: center;
+        height: 36px;
+        margin-block: -12px;
+    }
+
+    .thumb {
+        opacity: 1;
+    }
+}
