@@ -5,6 +5,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'r
 
 import { AudioPlayer, PlayerOnProgressProps } from '/@/renderer/features/player/audio-player/types';
 import { convertToLogVolume } from '/@/renderer/features/player/audio-player/utils/player-utils';
+import { nasFetch } from '/@/renderer/features/web-search/nas-fetch';
 import { logger } from '/@/renderer/utils/logger';
 import { PlayerStatus } from '/@/shared/types/types';
 
@@ -61,6 +62,48 @@ const normalizeVolume = (volume: number) => {
 // source to be connected PRIOR to resuming audio context
 const EMPTY_SOURCE =
     'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU2LjM2LjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV6urq6urq6urq6urq6urq6urq6urq6urq6v////////////////////////////////8AAAAATGF2YzU2LjQxAAAAAAAAAAAAAAAAJAAAAAAAAAAAASDs90hvAAAAAAAAAAAAAAAAAAAA//MUZAAAAAGkAAAAAAAAA0gAAAAATEFN//MUZAMAAAGkAAAAAAAAA0gAAAAARTMu//MUZAYAAAGkAAAAAAAAA0gAAAAAOTku//MUZAkAAAGkAAAAAAAAA0gAAAAANVVV';
+
+// iPhone (un seul élément) : le MP3 transcodé par Navidrome (ReplayGain) arrive au fil de
+// l'eau au premier passage, sans Range. iOS ne sait alors ni reprendre après une longue pause
+// (il a lâché la connexion), ni avancer dans le titre, et le lecteur se fige. On recharge la
+// même URL une fois le titre en cache chez Navidrome (servi en 206) et on repart au même endroit.
+const isSeekable = (audio: HTMLAudioElement, time: number) => {
+    for (let i = 0; i < audio.seekable.length; i++) {
+        if (time >= audio.seekable.start(i) && time <= audio.seekable.end(i)) return true;
+    }
+    return false;
+};
+
+const isFullySeekable = (audio: HTMLAudioElement) =>
+    Number.isFinite(audio.duration) &&
+    audio.seekable.length > 0 &&
+    audio.seekable.end(audio.seekable.length - 1) >= audio.duration - 1;
+
+const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) => {
+    const src = audio.currentSrc || audio.src;
+    if (!src || src.startsWith('data:')) return;
+    const id = new URL(src, window.location.href).searchParams.get('id');
+    if (id) await nasFetch(`/prewarm/${id}?wait=1`, { method: 'POST' }).catch(() => undefined);
+    // Titre changé pendant l'attente
+    if ((audio.currentSrc || audio.src) !== src) return;
+    logger.warn('Reloading stalled stream', { play, time });
+    audio.addEventListener(
+        'loadedmetadata',
+        () => {
+            audio.currentTime = time;
+            if (play) audio.play().catch(() => undefined);
+        },
+        { once: true },
+    );
+    // URL neuve : sinon le navigateur ressert la réponse sans Range qu'il a déjà
+    const fresh = new URL(src, window.location.href);
+    fresh.searchParams.set('_r', String(Date.now()));
+    audio.src = fresh.toString();
+};
+
+const STALL_MS = 4000;
+const LONG_PAUSE_MS = 20_000;
+const MAX_RELOADS = 3;
 
 export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
     const {
@@ -156,6 +199,12 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             };
         },
         seekTo(seekTo: number) {
+            const audio = player1Ref.current?.getInternalPlayer();
+            if (singleElement && audio instanceof HTMLAudioElement && !isSeekable(audio, seekTo)) {
+                reloadAt(audio, seekTo, !audio.paused);
+                return;
+            }
+
             let type: 'fraction' | 'seconds' | undefined = undefined;
 
             if (seekTo < 1) {
@@ -281,6 +330,43 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         networkRetryCount1.current = 0;
         networkRetryCount2.current = 0;
     }, [src1, src2]);
+
+    // Surveillance iPhone : reprise après une longue pause, lecture figée (voir reloadAt)
+    const pausedAt = useRef(0);
+    const reloads = useRef(0);
+    useEffect(() => {
+        reloads.current = 0;
+    }, [src1, src2, playerNum]);
+    useEffect(() => {
+        if (!singleElement) return undefined;
+        const audio = player1Ref.current?.getInternalPlayer();
+        if (!(audio instanceof HTMLAudioElement)) return undefined;
+        if (playerStatus !== PlayerStatus.PLAYING) {
+            pausedAt.current = Date.now();
+            return undefined;
+        }
+        if (
+            pausedAt.current &&
+            Date.now() - pausedAt.current > LONG_PAUSE_MS &&
+            !isFullySeekable(audio)
+        ) {
+            reloadAt(audio, audio.currentTime, true);
+        }
+        pausedAt.current = 0;
+        let last = audio.currentTime;
+        let since = Date.now();
+        const id = setInterval(() => {
+            if (audio.currentTime !== last) {
+                last = audio.currentTime;
+                since = Date.now();
+            } else if (Date.now() - since > STALL_MS && reloads.current < MAX_RELOADS) {
+                reloads.current += 1;
+                since = Date.now() + STALL_MS; // laisse le temps au rechargement
+                reloadAt(audio, last, true);
+            }
+        }, 1000);
+        return () => clearInterval(id);
+    }, [playerStatus, singleElement, src1, src2, playerNum]);
 
     // When not playing, always pause both players — even during a transition
     useEffect(() => {

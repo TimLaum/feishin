@@ -346,7 +346,10 @@ export function WebPlayer() {
                     type = 'seconds';
                 }
 
-                if (num === 1) {
+                // iPhone : par le moteur, qui recharge le flux si le passage n'est pas encore disponible
+                if (singleElement) {
+                    playerRef.current?.seekTo(timestamp);
+                } else if (num === 1) {
                     playerRef.current?.player1()?.ref?.seekTo(timestamp, type);
                 } else {
                     playerRef.current?.player2()?.ref?.seekTo(timestamp, type);
