@@ -3,11 +3,7 @@ import { debounce } from 'lodash';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
-import {
-    iosPlayPauseHandler,
-    iosTrace,
-    isSilenceSource,
-} from '/@/renderer/features/player/audio-player/engine/web-player-engine';
+import { iosTrace } from '/@/renderer/features/player/audio-player/engine/web-player-engine';
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
@@ -170,9 +166,8 @@ export const useMediaSession = () => {
             const reassertTrackControls = () => {
                 mediaSession.setActionHandler('seekbackward', null);
                 mediaSession.setActionHandler('seekforward', null);
-                // Pendant une pause maintenue : nos gestionnaires (reprise du titre)
-                mediaSession.setActionHandler('play', iosPlayPauseHandler());
-                mediaSession.setActionHandler('pause', iosPlayPauseHandler());
+                mediaSession.setActionHandler('play', null);
+                mediaSession.setActionHandler('pause', null);
                 mediaSession.setActionHandler('seekto', handleSeekTo);
                 mediaSession.setActionHandler('stop', handleStop);
                 mediaSession.setActionHandler('previoustrack', handlePreviousTrack);
@@ -338,8 +333,6 @@ export const useMediaSession = () => {
         const syncPosition = (e: Event) => {
             const audio = e.target;
             if (!(audio instanceof HTMLMediaElement) || !isMediaSessionEnabledRef.current) return;
-            // Silence de la pause maintenue : l'écran garde la position du titre
-            if (isSilenceSource(audio)) return;
             if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
 
             // Préchargement ou fin du titre précédent pendant qu'un autre joue : on l'ignore
