@@ -8,13 +8,20 @@ import {
     useOfflineStoreBase,
 } from '/@/renderer/features/offline/store/offline-store';
 import { TranscodingConfig, usePlaybackType } from '/@/renderer/store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { QueueSong } from '/@/shared/types/domain-types';
+
+// iOS n'applique aucun gain côté client (volume en lecture seule, Web Audio coupé pour
+// l'écran verrouillé) : on demande du MP3 à Navidrome, dont le transcodage applique le
+// ReplayGain (rg_stream.sh sur le NAS)
+const IOS_TRANSCODE: Partial<TranscodingConfig> = { bitrate: 320, enabled: true, format: 'mp3' };
 
 export function useSongUrl(
     song: QueueSong | undefined,
     current: boolean,
-    transcode: Partial<TranscodingConfig>,
+    userTranscode: Partial<TranscodingConfig>,
 ): string | undefined {
+    const transcode = isIOS && !userTranscode.enabled ? IOS_TRANSCODE : userTranscode;
     const prior = useRef(['', '']);
     const shouldReusePrior = Boolean(
         song?._serverId && current && prior.current[0] === song._uniqueId && prior.current[1],
