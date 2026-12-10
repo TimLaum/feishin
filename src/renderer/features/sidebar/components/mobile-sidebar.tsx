@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './mobile-sidebar.module.css';
 
+import { JamButton } from '/@/renderer/features/jam/components/jam-button';
 import { ActionBar } from '/@/renderer/features/sidebar/components/action-bar';
 import { SidebarIcon } from '/@/renderer/features/sidebar/components/sidebar-icon';
 import { SidebarItem } from '/@/renderer/features/sidebar/components/sidebar-item';
@@ -75,6 +76,10 @@ export const MobileSidebar = () => {
         <div className={styles.container} id="mobile-sidebar">
             <Group grow id="global-search-container" style={{ flexShrink: 0 }}>
                 <ActionBar />
+            </Group>
+            {/* Lancer ou rejoindre un jam sans rien en lecture (le grand lecteur exige un titre) */}
+            <Group justify="center" style={{ flexShrink: 0 }}>
+                <JamButton position="bottom" />
             </Group>
             <ScrollArea allowDragScroll className={styles.scrollArea}>
                 <Accordion

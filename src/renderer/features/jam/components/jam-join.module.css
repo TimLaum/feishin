@@ -1,0 +1,28 @@
+.row {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    min-height: 56px;
+}
+
+.cover {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    background: var(--theme-colors-surface);
+    border-radius: 6px;
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.qr {
+    width: 200px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+}
