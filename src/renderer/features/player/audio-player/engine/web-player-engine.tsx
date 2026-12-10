@@ -125,6 +125,102 @@ const flushTrace = () => {
     }).catch(() => undefined);
 };
 
+// Pause « maintenue » (iPhone). Quelques dizaines de secondes après une pause en arrière-plan,
+// iOS gèle la page : plus aucune commande de l'écran verrouillé n'est exécutée (elles arrivent
+// toutes au retour dans l'appli ; vu au journal de Tim le 2026-12-10, limite WebKit). Pendant la
+// pause, l'élément joue donc un silence en boucle, 15 min au plus : la page reste active, et
+// Lecture (ou Pause, l'écran affichant alors une lecture) recharge le titre à la même seconde.
+const SILENCE_URL = new URL('/silence.mp3', window.location.origin).toString();
+const HOLD_MS = 15 * 60 * 1000;
+let held: null | {
+    audio: HTMLAudioElement;
+    src: string;
+    time: number;
+    timer: ReturnType<typeof setTimeout>;
+} = null;
+
+export const isSilenceSource = (audio: HTMLMediaElement) => audio.src === SILENCE_URL;
+
+const setHoldHandlers = () => {
+    const session = navigator.mediaSession;
+    if (!session) return;
+    const handler = held ? () => releasePause(true) : null;
+    session.setActionHandler('play', handler);
+    session.setActionHandler('pause', handler);
+};
+
+// Gestionnaires Lecture/Pause de l'écran verrouillé pendant la pause maintenue (sinon iOS les gère)
+export const iosPlayPauseHandler = () => (held ? () => releasePause(true) : null);
+
+const holdPause = (audio: HTMLAudioElement) => {
+    if (
+        held ||
+        isSilenceSource(audio) ||
+        !audio.src ||
+        audio.src.startsWith('data:') ||
+        audio.ended
+    ) {
+        return;
+    }
+    held = {
+        audio,
+        src: audio.src,
+        time: audio.currentTime,
+        timer: setTimeout(() => releasePause(false), HOLD_MS),
+    };
+    iosTrace('pause-maintenue', audio);
+    // Le moteur et react-player rappellent pause() juste après (fin du fondu, statut « en pause ») :
+    // neutralisé pendant le maintien, sinon le silence s'arrêtait aussitôt
+    audio.pause = () => undefined;
+    audio.loop = true;
+    audio.src = SILENCE_URL;
+    audio.play().catch((e) => {
+        iosTrace('maintien-refus', audio, String(e?.name));
+        releasePause(false);
+    });
+    setHoldHandlers();
+};
+
+// pause() d'origine (celle du prototype) rendue à l'élément
+const restorePause = (audio: HTMLAudioElement) => {
+    delete (audio as Partial<HTMLAudioElement>).pause;
+};
+
+// Fin de la pause maintenue : le titre est rechargé à sa position, relancé si `resume`
+const releasePause = (resume: boolean) => {
+    if (!held) return;
+    const { audio, src, time, timer } = held;
+    held = null;
+    clearTimeout(timer);
+    restorePause(audio);
+    audio.loop = false;
+    const onMeta = () => {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        audio.currentTime = time;
+        if (resume) audio.play().catch((e) => iosTrace('play-refus', audio, String(e?.name)));
+    };
+    audio.addEventListener('loadedmetadata', onMeta);
+    audio.src = src;
+    iosTrace(resume ? 'reprise-maintenue' : 'fin-maintien', audio);
+    setHoldHandlers();
+    if (resume && usePlayerStoreBase.getState().player.status !== PlayerStatus.PLAYING) {
+        usePlayerStoreBase.setState((state) => {
+            state.player.status = PlayerStatus.PLAYING;
+        });
+    }
+};
+
+// Changement de titre pendant la pause maintenue (suivant depuis l'écran) : elle s'arrête
+const dropHold = (audio: HTMLAudioElement) => {
+    if (!held || held.audio !== audio || isSilenceSource(audio) || audio.src === held.src) return;
+    clearTimeout(held.timer);
+    held = null;
+    restorePause(audio);
+    audio.loop = false;
+    iosTrace('fin-maintien (titre changé)', audio);
+    setHoldHandlers();
+};
+
 // Session audio « lecture » (iOS 17+) : par défaut « auto », qu'iOS peut couper en arrière-plan
 const assertPlaybackSession = () => {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
@@ -362,7 +458,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
             // Source d'amorce (aucun titre chargé) : iOS la refuse ; la relancer en boucle
             // affichait un lecteur fantôme sur l'écran verrouillé, sans rien à jouer
-            if (target.currentSrc.startsWith('data:')) {
+            if (target.currentSrc.startsWith('data:') || isSilenceSource(target)) {
                 return;
             }
 
@@ -441,6 +537,10 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                 if (!(audio instanceof HTMLAudioElement)) return;
                 iosTrace(`statut ${status}`, audio);
                 if (status !== PlayerStatus.PLAYING) return;
+                if (held) {
+                    releasePause(true);
+                    return;
+                }
                 if (!audio.paused || !audio.src || audio.src.startsWith('data:')) return;
                 audio.play().catch((e) => iosTrace('play-refus', audio, String(e?.name)));
             },
@@ -475,22 +575,30 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             const audio = e.target;
             if (!(audio instanceof HTMLAudioElement) || !audio.src || audio.src.startsWith('data:'))
                 return;
+            if (isSilenceSource(audio)) return;
             const status = usePlayerStoreBase.getState().player.status;
-            if (e.type === 'play' && status !== PlayerStatus.PLAYING) {
+            if (e.type === 'pause' && !audio.ended) {
+                if (status === PlayerStatus.PLAYING) {
+                    iosTrace('ios-pause', audio);
+                    usePlayerStoreBase.setState((state) => {
+                        state.player.status = PlayerStatus.PAUSED;
+                    });
+                }
+                holdPause(audio);
+            } else if (e.type === 'play' && status !== PlayerStatus.PLAYING) {
                 iosTrace('ios-lecture', audio);
                 usePlayerStoreBase.setState((state) => {
                     state.player.status = PlayerStatus.PLAYING;
                 });
-            } else if (e.type === 'pause' && !audio.ended && status === PlayerStatus.PLAYING) {
-                iosTrace('ios-pause', audio);
-                usePlayerStoreBase.setState((state) => {
-                    state.player.status = PlayerStatus.PAUSED;
-                });
             }
             if (e.type === 'play') assertPlaybackSession();
         };
+        const onLoadStart = (e: Event) => {
+            if (e.target instanceof HTMLAudioElement) dropHold(e.target);
+        };
         document.addEventListener('play', syncStatus, true);
         document.addEventListener('pause', syncStatus, true);
+        document.addEventListener('loadstart', onLoadStart, true);
         assertPlaybackSession();
         iosTrace(`démarrage v${packageJson.version}`);
         flushTrace();
@@ -504,6 +612,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         return () => {
             document.removeEventListener('play', syncStatus, true);
             document.removeEventListener('pause', syncStatus, true);
+            document.removeEventListener('loadstart', onLoadStart, true);
             events.forEach((type) => document.removeEventListener(type, onEvent, true));
             document.removeEventListener('visibilitychange', onHide);
             clearInterval(id);
@@ -638,7 +747,11 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                         onErrorPause,
                         networkRetryCount1,
                     )}
-                    onProgress={isFirst ? onProgressPlayer1 : onProgressPlayer2}
+                    onProgress={(progress: PlayerOnProgressProps) => {
+                        const audio = player1Ref.current?.getInternalPlayer();
+                        if (audio instanceof HTMLAudioElement && isSilenceSource(audio)) return;
+                        (isFirst ? onProgressPlayer1 : onProgressPlayer2)(progress);
+                    }}
                     onReady={isFirst ? handleOnReadyPlayer1 : handleOnReadyPlayer2}
                     playbackRate={speed || 1}
                     playing={playerStatus === PlayerStatus.PLAYING}
