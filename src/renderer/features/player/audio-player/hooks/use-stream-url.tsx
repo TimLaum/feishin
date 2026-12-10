@@ -7,21 +7,30 @@ import {
     offlineKey,
     useOfflineStoreBase,
 } from '/@/renderer/features/offline/store/offline-store';
+import { nasFetch } from '/@/renderer/features/web-search/nas-fetch';
 import { TranscodingConfig, usePlaybackType } from '/@/renderer/store';
 import { isIOS } from '/@/renderer/utils/is-ios';
 import { QueueSong } from '/@/shared/types/domain-types';
 
 // iOS n'applique aucun gain côté client (volume en lecture seule, Web Audio coupé pour
-// l'écran verrouillé) : on demande du MP3 à Navidrome, dont le transcodage applique le
-// ReplayGain (rg_stream.sh sur le NAS)
+// l'écran verrouillé). L'API musique sert un FLAC au volume égalisé, préparé en fichier
+// (Range, reprise et avance dans le titre comme un fichier de la bibliothèque) ; à défaut,
+// MP3 transcodé par Navidrome, qui applique le même ReplayGain mais sans Range.
 const IOS_TRANSCODE: Partial<TranscodingConfig> = { bitrate: 320, enabled: true, format: 'mp3' };
+
+const iosStreamUrl = async (id: string): Promise<string> => {
+    const res = await nasFetch(`/ios/url/${id}`);
+    if (!res.ok) throw new Error(res.statusText);
+    return (await res.json()).url;
+};
 
 export function useSongUrl(
     song: QueueSong | undefined,
     current: boolean,
     userTranscode: Partial<TranscodingConfig>,
 ): string | undefined {
-    const transcode = isIOS && !userTranscode.enabled ? IOS_TRANSCODE : userTranscode;
+    const iosStream = isIOS && !userTranscode.enabled;
+    const transcode = iosStream ? IOS_TRANSCODE : userTranscode;
     const prior = useRef(['', '']);
     const shouldReusePrior = Boolean(
         song?._serverId && current && prior.current[0] === song._uniqueId && prior.current[1],
@@ -38,17 +47,20 @@ export function useSongUrl(
 
     const { data: queryStreamUrl } = useQuery({
         enabled: Boolean(song?._serverId) && !shouldReusePrior && !offlinePlaybackUrl,
-        queryFn: () =>
-            api.controller.getStreamUrl({
-                apiClientProps: { serverId: song!._serverId },
-                query: {
-                    bitrate: transcode.bitrate,
-                    format: transcode.format,
-                    id: song!.id,
-                    maxSampleRate: transcode.maxSampleRate,
-                    transcode: transcode.enabled ?? false,
-                },
-            }),
+        queryFn: () => {
+            const navidrome = () =>
+                api.controller.getStreamUrl({
+                    apiClientProps: { serverId: song!._serverId },
+                    query: {
+                        bitrate: transcode.bitrate,
+                        format: transcode.format,
+                        id: song!.id,
+                        maxSampleRate: transcode.maxSampleRate,
+                        transcode: transcode.enabled ?? false,
+                    },
+                });
+            return iosStream ? iosStreamUrl(song!.id).catch(navidrome) : navidrome();
+        },
         queryKey: [
             song?._serverId,
             'stream-url',
@@ -57,6 +69,7 @@ export function useSongUrl(
             shouldReusePrior ? 'reuse-prior' : transcode.format,
             shouldReusePrior ? 'reuse-prior' : transcode.maxSampleRate,
             shouldReusePrior ? 'reuse-prior' : transcode.enabled,
+            iosStream,
         ] as const,
         staleTime: 60 * 1000,
     });

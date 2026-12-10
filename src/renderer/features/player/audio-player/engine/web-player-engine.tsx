@@ -79,18 +79,31 @@ const isFullySeekable = (audio: HTMLAudioElement) =>
     audio.seekable.length > 0 &&
     audio.seekable.end(audio.seekable.length - 1) >= audio.duration - 1;
 
+// Position visée par le rechargement en cours. Un seul à la fois : pendant un rechargement la
+// position retombe à 0, Feishin redemandait le saut, qui relançait un rechargement (boucle).
+const reloading = new WeakMap<HTMLAudioElement, number>();
+
 const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) => {
+    if (reloading.has(audio)) {
+        reloading.set(audio, time);
+        return;
+    }
     const src = audio.currentSrc || audio.src;
     if (!src || src.startsWith('data:')) return;
+    reloading.set(audio, time);
     const id = new URL(src, window.location.href).searchParams.get('id');
     if (id) await nasFetch(`/prewarm/${id}?wait=1`, { method: 'POST' }).catch(() => undefined);
     // Titre changé pendant l'attente
-    if ((audio.currentSrc || audio.src) !== src) return;
+    if ((audio.currentSrc || audio.src) !== src) {
+        reloading.delete(audio);
+        return;
+    }
     logger.warn('Reloading stalled stream', { play, time });
     audio.addEventListener(
         'loadedmetadata',
         () => {
-            audio.currentTime = time;
+            audio.currentTime = reloading.get(audio) ?? time;
+            reloading.delete(audio);
             if (play) audio.play().catch(() => undefined);
         },
         { once: true },
@@ -200,9 +213,26 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         },
         seekTo(seekTo: number) {
             const audio = player1Ref.current?.getInternalPlayer();
-            if (singleElement && audio instanceof HTMLAudioElement && !isSeekable(audio, seekTo)) {
-                reloadAt(audio, seekTo, !audio.paused);
-                return;
+            if (singleElement && audio instanceof HTMLAudioElement) {
+                if (reloading.has(audio)) {
+                    reloading.set(audio, seekTo);
+                    return;
+                }
+                // Titre en cours de chargement : saut appliqué dès qu'il est prêt
+                if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
+                    audio.addEventListener(
+                        'loadedmetadata',
+                        () => {
+                            audio.currentTime = seekTo;
+                        },
+                        { once: true },
+                    );
+                    return;
+                }
+                if (!isSeekable(audio, seekTo) && !isFullySeekable(audio)) {
+                    reloadAt(audio, seekTo, !audio.paused);
+                    return;
+                }
             }
 
             let type: 'fraction' | 'seconds' | undefined = undefined;
@@ -356,7 +386,9 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         let last = audio.currentTime;
         let since = Date.now();
         const id = setInterval(() => {
-            if (audio.currentTime !== last) {
+            if (reloading.has(audio)) {
+                since = Date.now();
+            } else if (audio.currentTime !== last) {
                 last = audio.currentTime;
                 since = Date.now();
             } else if (Date.now() - since > STALL_MS && reloads.current < MAX_RELOADS) {
