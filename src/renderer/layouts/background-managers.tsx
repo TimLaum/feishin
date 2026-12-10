@@ -4,6 +4,7 @@ import { OfflineModeEffect } from '/@/renderer/features/offline/components/offli
 import { OfflineSyncManager } from '/@/renderer/features/offline/components/offline-sync-manager';
 import { ServerReachabilityManager } from '/@/renderer/features/offline/components/server-reachability-manager';
 import { OfflineAutoSkipHook } from '/@/renderer/features/offline/hooks/use-offline-auto-skip';
+import { IosPrepare } from '/@/renderer/features/player/components/ios-prepare';
 import { BatchManager } from '/@/renderer/features/web-search/components/batch-manager';
 import { DownloadManager } from '/@/renderer/features/web-search/components/download-manager';
 import { PlaylistImportManager } from '/@/renderer/features/web-search/components/playlist-import-manager';
@@ -25,5 +26,6 @@ export const BackgroundManagers = () => (
         <OfflineModeEffect />
         <OfflineAutoSkipHook />
         <JamManager />
+        <IosPrepare />
     </>
 );

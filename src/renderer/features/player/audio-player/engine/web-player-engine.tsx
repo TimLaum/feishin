@@ -80,44 +80,77 @@ const isFullySeekable = (audio: HTMLAudioElement) =>
     audio.seekable.length > 0 &&
     audio.seekable.end(audio.seekable.length - 1) >= audio.duration - 1;
 
-// Position visée par le rechargement en cours. Un seul à la fois : pendant un rechargement la
-// position retombe à 0, Feishin redemandait le saut, qui relançait un rechargement (boucle).
+// Journal du lecteur iPhone, envoyé à l'API musique (docker logs music-download-api, « [ios] »)
+// pour comprendre ce qui se passe sur le téléphone, écran verrouillé compris
+const trace: string[] = [];
+const songOf = (src: string) => {
+    if (!src || src.startsWith('data:')) return '-';
+    const url = new URL(src, window.location.href);
+    return (url.searchParams.get('id') ?? url.pathname.split('/').pop() ?? '?').slice(0, 12);
+};
+export const iosTrace = (event: string, audio?: HTMLAudioElement, extra = '') => {
+    const state = audio
+        ? ` ${songOf(audio.src)} t=${audio.currentTime.toFixed(1)} rs=${audio.readyState} ns=${audio.networkState}${audio.paused ? ' paused' : ''}`
+        : '';
+    trace.push(
+        `${new Date().toISOString().slice(11, 23)} ${event}${state}${extra ? ' ' + extra : ''}`,
+    );
+    if (trace.length > 300) trace.splice(0, trace.length - 300);
+};
+const flushTrace = () => {
+    if (!trace.length) return;
+    const lines = trace.splice(0);
+    nasFetch('/ios-log', {
+        body: JSON.stringify({ lines, visible: document.visibilityState }),
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        method: 'POST',
+    }).catch(() => undefined);
+};
+
+// Position visée par le rechargement en cours (un seul à la fois)
 const reloading = new WeakMap<HTMLAudioElement, number>();
 
+// Recharge la source DEMANDÉE (audio.src, pas currentSrc : juste après un changement de titre,
+// currentSrc désigne encore l'ancien et on relançait le titre précédent) et repart à `time`
 const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) => {
     if (reloading.has(audio)) {
         reloading.set(audio, time);
         return;
     }
-    const src = audio.currentSrc || audio.src;
+    const src = audio.src;
     if (!src || src.startsWith('data:')) return;
     reloading.set(audio, time);
+    iosTrace('reload', audio, `vers=${time.toFixed(1)}`);
     const id = new URL(src, window.location.href).searchParams.get('id');
     if (id) await nasFetch(`/prewarm/${id}?wait=1`, { method: 'POST' }).catch(() => undefined);
-    // Titre changé pendant l'attente
-    if ((audio.currentSrc || audio.src) !== src) {
+    // Titre changé pendant l'attente : on n'y touche plus
+    if (audio.src !== src) {
         reloading.delete(audio);
         return;
     }
-    logger.warn('Reloading stalled stream', { play, time });
-    audio.addEventListener(
-        'loadedmetadata',
-        () => {
-            audio.currentTime = reloading.get(audio) ?? time;
-            reloading.delete(audio);
-            if (play) audio.play().catch(() => undefined);
-        },
-        { once: true },
-    );
-    // URL neuve : sinon le navigateur ressert la réponse sans Range qu'il a déjà
     const fresh = new URL(src, window.location.href);
     fresh.searchParams.set('_r', String(Date.now()));
-    audio.src = fresh.toString();
+    const target = fresh.toString();
+    const onMeta = () => {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        if (audio.src === target) {
+            audio.currentTime = reloading.get(audio) ?? time;
+            if (play) audio.play().catch((e) => iosTrace('play-refus', audio, String(e?.name)));
+        }
+        reloading.delete(audio);
+    };
+    audio.addEventListener('loadedmetadata', onMeta);
+    // URL neuve : sinon le navigateur ressert la réponse qu'il a déjà
+    audio.src = target;
 };
 
-const STALL_MS = 4000;
+// Lecture figée : un titre qui jouait (données reçues) et dont la position ne bouge plus. Un titre
+// encore en chargement (préparation sur le NAS, page ralentie par iOS) n'est PAS un blocage :
+// le recharger relançait le téléchargement, en boucle.
+const STALL_MS = 8000;
 const LONG_PAUSE_MS = 20_000;
-const MAX_RELOADS = 3;
+const MAX_RELOADS = 2;
 
 export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
     const {
@@ -230,6 +263,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                     );
                     return;
                 }
+                iosTrace('saut', audio, `vers=${seekTo.toFixed(1)}`);
                 if (!isSeekable(audio, seekTo) && !isFullySeekable(audio)) {
                     reloadAt(audio, seekTo, !audio.paused);
                     return;
@@ -372,20 +406,55 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             (state) => state.player.status,
             (status) => {
                 const audio = player1Ref.current?.getInternalPlayer();
-                if (status !== PlayerStatus.PLAYING || !(audio instanceof HTMLAudioElement)) return;
-                const src = audio.currentSrc || audio.src;
-                if (!audio.paused || !src || src.startsWith('data:')) return;
-                audio.play().catch(() => reloadAt(audio, audio.currentTime, true));
+                if (!(audio instanceof HTMLAudioElement)) return;
+                iosTrace(`statut ${status}`, audio);
+                if (status !== PlayerStatus.PLAYING) return;
+                if (!audio.paused || !audio.src || audio.src.startsWith('data:')) return;
+                audio.play().catch((e) => {
+                    iosTrace('play-refus', audio, String(e?.name));
+                    reloadAt(audio, audio.currentTime, true);
+                });
             },
         );
     }, [singleElement]);
 
+    // Événements de l'élément audio dans le journal (capture au niveau du document : react-player
+    // crée l'élément plus tard, et les événements média ne remontent pas), envoi toutes les 15 s
+    // et quand la page se cache
+    useEffect(() => {
+        if (!singleElement) return undefined;
+        const events = [
+            'loadstart',
+            'loadedmetadata',
+            'canplay',
+            'playing',
+            'pause',
+            'waiting',
+            'stalled',
+            'error',
+            'ended',
+        ];
+        const onEvent = (e: Event) => {
+            const audio = e.target;
+            if (!(audio instanceof HTMLAudioElement)) return;
+            iosTrace(e.type, audio, e.type === 'error' ? `code=${audio.error?.code}` : '');
+        };
+        events.forEach((type) => document.addEventListener(type, onEvent, true));
+        const onHide = () => {
+            iosTrace(`page ${document.visibilityState}`);
+            if (document.visibilityState === 'hidden') flushTrace();
+        };
+        document.addEventListener('visibilitychange', onHide);
+        const id = setInterval(flushTrace, 15_000);
+        return () => {
+            events.forEach((type) => document.removeEventListener(type, onEvent, true));
+            document.removeEventListener('visibilitychange', onHide);
+            clearInterval(id);
+        };
+    }, [singleElement]);
+
     // Surveillance iPhone : reprise après une longue pause, lecture figée (voir reloadAt)
     const pausedAt = useRef(0);
-    const reloads = useRef(0);
-    useEffect(() => {
-        reloads.current = 0;
-    }, [src1, src2, playerNum]);
     useEffect(() => {
         if (!singleElement) return undefined;
         const audio = player1Ref.current?.getInternalPlayer();
@@ -404,20 +473,36 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         pausedAt.current = 0;
         let last = audio.currentTime;
         let since = Date.now();
+        let reloads = 0;
+        // Nouveau titre ou lecture repartie : compteurs remis à zéro (événements de l'élément,
+        // pas les props React, en retard sur les changements faits hors rendu)
+        const reset = () => {
+            last = audio.currentTime;
+            since = Date.now();
+        };
+        const onPlaying = () => {
+            reloads = 0;
+            reset();
+        };
+        audio.addEventListener('loadstart', reset);
+        audio.addEventListener('playing', onPlaying);
         const id = setInterval(() => {
-            if (reloading.has(audio)) {
-                since = Date.now();
-            } else if (audio.currentTime !== last) {
-                last = audio.currentTime;
-                since = Date.now();
-            } else if (Date.now() - since > STALL_MS && reloads.current < MAX_RELOADS) {
-                reloads.current += 1;
-                since = Date.now() + STALL_MS; // laisse le temps au rechargement
+            const loading = audio.readyState < HTMLMediaElement.HAVE_METADATA || audio.seeking;
+            if (reloading.has(audio) || loading || audio.currentTime !== last) {
+                reset();
+            } else if (Date.now() - since > STALL_MS && reloads < MAX_RELOADS) {
+                reloads += 1;
+                iosTrace('figé', audio);
+                reset();
                 reloadAt(audio, last, true);
             }
         }, 1000);
-        return () => clearInterval(id);
-    }, [playerStatus, singleElement, src1, src2, playerNum]);
+        return () => {
+            clearInterval(id);
+            audio.removeEventListener('loadstart', reset);
+            audio.removeEventListener('playing', onPlaying);
+        };
+    }, [playerStatus, singleElement, isLoading]);
 
     // When not playing, always pause both players — even during a transition
     useEffect(() => {

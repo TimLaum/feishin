@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { api } from '/@/renderer/api';
@@ -23,6 +23,28 @@ const iosStreamUrl = async (id: string): Promise<string> => {
     if (!res.ok) throw new Error(res.statusText);
     return (await res.json()).url;
 };
+
+// Même clé que useSongUrl sur iPhone (IOS_TRANSCODE, iosStream) : l'URL préparée d'avance est
+// reprise telle quelle quand le titre devient le titre en cours
+const iosQueryKey = (song: QueueSong) =>
+    [
+        song._serverId,
+        'stream-url',
+        song.id,
+        IOS_TRANSCODE.bitrate,
+        IOS_TRANSCODE.format,
+        IOS_TRANSCODE.maxSampleRate,
+        IOS_TRANSCODE.enabled,
+        true,
+    ] as const;
+
+/** Prépare le fichier et l'URL d'un titre à venir (passage au suivant immédiat, écran verrouillé). */
+export const prefetchIosSongUrl = (queryClient: QueryClient, song: QueueSong) =>
+    queryClient.prefetchQuery({
+        queryFn: () => iosStreamUrl(song.id),
+        queryKey: iosQueryKey(song),
+        staleTime: 60 * 60 * 1000,
+    });
 
 export function useSongUrl(
     song: QueueSong | undefined,
