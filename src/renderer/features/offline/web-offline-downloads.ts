@@ -112,6 +112,8 @@ const download: OfflineDownloads['download'] = async ({
     const cache = await caches.open(WEB_OFFLINE_CACHE);
     const ext = (container || 'mp3').toLowerCase();
     const relPath = `${key}.${ext}`;
+    // Nouveau téléchargement d'un titre déjà présent : pas de morceaux orphelins s'il est plus court
+    await removeOne(cache, relPath);
 
     const size = await store(
         cache,

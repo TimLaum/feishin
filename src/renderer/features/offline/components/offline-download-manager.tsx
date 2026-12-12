@@ -12,6 +12,8 @@ import {
     useOfflineStoreBase,
     useServerUnreachable,
 } from '/@/renderer/features/offline/store/offline-store';
+import { iosStreamUrl } from '/@/renderer/features/player/audio-player/hooks/use-stream-url';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { toast } from '/@/shared/components/toast/toast';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
@@ -150,6 +152,9 @@ export const OfflineDownloadManager = () => {
                     // Qualité "originale" : le fichier tel quel. Sinon on demande au
                     // serveur un flux transcodé, bien plus léger sur le disque.
                     const isTranscoded = settings.quality === 'transcoded';
+                    // iPhone : aucun gain appliqué à la lecture (iOS), on garde le FLAC égalisé
+                    // (ReplayGain) que l'API musique sert déjà pour la lecture en ligne
+                    const iosEqualized = isIOS && !isTranscoded;
 
                     const url = isTranscoded
                         ? await api.controller.getStreamUrl({
@@ -161,17 +166,23 @@ export const OfflineDownloadManager = () => {
                                   transcode: true,
                               },
                           })
-                        : api.controller.getDownloadUrl({
-                              apiClientProps: { serverId: song._serverId },
-                              query: { id: song.id },
-                          });
+                        : iosEqualized
+                          ? await iosStreamUrl(song.id)
+                          : api.controller.getDownloadUrl({
+                                apiClientProps: { serverId: song._serverId },
+                                query: { id: song.id },
+                            });
 
                     if (!url) {
                         throw new Error('Unable to resolve download URL');
                     }
 
                     const result = await downloads.download({
-                        container: isTranscoded ? settings.format : song.container,
+                        container: isTranscoded
+                            ? settings.format
+                            : iosEqualized
+                              ? 'flac'
+                              : song.container,
                         // Navidrome ne remplit pas imageUrl : URL construite depuis imageId
                         coverUrl:
                             song.imageUrl ??

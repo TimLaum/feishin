@@ -18,7 +18,7 @@ import { QueueSong } from '/@/shared/types/domain-types';
 // MP3 transcodé par Navidrome, qui applique le même ReplayGain mais sans Range.
 const IOS_TRANSCODE: Partial<TranscodingConfig> = { bitrate: 320, enabled: true, format: 'mp3' };
 
-const iosStreamUrl = async (id: string): Promise<string> => {
+export const iosStreamUrl = async (id: string): Promise<string> => {
     const res = await nasFetch(`/ios/url/${id}`);
     if (!res.ok) throw new Error(res.statusText);
     return (await res.json()).url;

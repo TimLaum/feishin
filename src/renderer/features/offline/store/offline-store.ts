@@ -5,6 +5,7 @@ import { persist, PersistStorage, StorageValue } from 'zustand/middleware';
 
 import { WEB_OFFLINE_ENABLED } from '/@/renderer/features/offline/web-offline-downloads';
 import { useSettingsStore } from '/@/renderer/store/settings.store';
+import { isIOS } from '/@/renderer/utils/is-ios';
 import { Song } from '/@/shared/types/domain-types';
 import { PlayerType } from '/@/shared/types/types';
 
@@ -488,6 +489,27 @@ export const useOfflineStoreBase = create<OfflineStore>()(
                     };
                 }
 
+                // v3 : sur iPhone, les fichiers originaux n'avaient pas de ReplayGain ; on les
+                // retélécharge en FLAC égalisé (offline-download-manager)
+                if (version < 3 && isIOS && state.settings?.quality !== 'transcoded') {
+                    const deletions = [...(state.pendingDeletions ?? [])];
+                    const entries = Object.fromEntries(
+                        Object.entries(state.entries ?? {}).map(([key, entry]) => {
+                            if (entry.status !== 'done') return [key, entry];
+                            // Même chemin en .flac : écrasé par le nouveau fichier, pas supprimé
+                            if (entry.relPath && !entry.relPath.endsWith('.flac')) {
+                                deletions.push(entry.relPath);
+                            }
+                            return [key, { ...entry, error: null, status: 'queued' }];
+                        }),
+                    );
+                    return {
+                        ...state,
+                        entries,
+                        pendingDeletions: deletions,
+                    } as OfflinePersistedState;
+                }
+
                 return state as OfflinePersistedState;
             },
             name: 'offline-downloads',
@@ -499,7 +521,7 @@ export const useOfflineStoreBase = create<OfflineStore>()(
                 subscriptions: state.subscriptions,
             }),
             storage: offlineStorage,
-            version: 2,
+            version: 3,
         },
     ),
 );
