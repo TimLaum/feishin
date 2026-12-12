@@ -2,7 +2,7 @@
 .tab-bar {
     display: grid;
     grid-area: tab-bar;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
 
     /* Zone de la barre d'accueil iOS (34 px) jugée trop haute : on en reprend 16 px */
     padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px));
@@ -26,6 +26,14 @@
     background: none;
     border: none;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* 6 onglets sur 375 px : « Télécharger » doit tenir sans pousser ses voisins */
+.tab span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .tab:active {

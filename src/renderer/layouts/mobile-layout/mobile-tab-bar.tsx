@@ -29,6 +29,11 @@ const TABS = [
         route: AppRoute.PLAYLISTS,
     },
     {
+        label: 'page.mobileTabs.favorites',
+        match: (p: string) => p.startsWith(AppRoute.FAVORITES),
+        route: AppRoute.FAVORITES,
+    },
+    {
         label: 'page.mobileTabs.download',
         match: (p: string) => p.startsWith(AppRoute.WEB_SEARCH),
         route: AppRoute.WEB_SEARCH,
