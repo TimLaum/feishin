@@ -1,8 +1,10 @@
 import { closeAllModals } from '@mantine/modals';
+import isElectron from 'is-electron';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { EDIT_SCOPE_ALL, useMetadataEditor } from '../hooks/use-metadata-editor';
+import { webTagEditor } from '../utils/web-tag-editor';
 import { AddFieldInput } from './add-field-input';
 import { ArtworkPanel } from './artwork-panel';
 import { MusicBrainzPanel } from './musicbrainz-panel';
@@ -33,9 +35,9 @@ export const SongEditModal = ({ songs }: { songs: Song[] }) => {
     const tableContainerRef = useRef<HTMLDivElement>(null);
 
     const editor = useMetadataEditor({
-        browser: window.api.browser,
+        browser: isElectron() ? window.api.browser : null,
         songs,
-        utils: window.api.utils,
+        utils: isElectron() ? window.api.utils : webTagEditor,
     });
 
     const [tab, setTab] = useState<EditTab>('tags');

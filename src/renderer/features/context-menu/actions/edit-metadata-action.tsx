@@ -3,6 +3,7 @@ import isElectron from 'is-electron';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCurrentServer } from '/@/renderer/store';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
 import { Song } from '/@/shared/types/domain-types';
 
@@ -11,12 +12,11 @@ interface EditMetadataActionProps {
     songs?: Song[];
 }
 
-const utils = isElectron() ? window.api.utils : null;
-
 export const EditMetadataAction = ({ albumIds, songs: songItems }: EditMetadataActionProps) => {
     const { t } = useTranslation();
     const songs = useMemo(() => songItems?.filter((s) => s.path) ?? [], [songItems]);
     const count = albumIds?.length ?? songs.length;
+    const isAdmin = useCurrentServer()?.isAdmin;
 
     const onSelect = useCallback(() => {
         openContextModal({
@@ -28,7 +28,7 @@ export const EditMetadataAction = ({ albumIds, songs: songItems }: EditMetadataA
         });
     }, [albumIds, songs, t]);
 
-    if (!utils) return null;
+    if (!isElectron() && !isAdmin) return null;
 
     return (
         <ContextMenu.Item disabled={count === 0} leftIcon="edit" onSelect={onSelect}>

@@ -8,11 +8,13 @@ import type {
 } from '/@/shared/types/tag-editor';
 
 import { closeAllModals } from '@mantine/modals';
+import isElectron from 'is-electron';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FIELD_PRIORITY, KNOWN_TAG_MAP, KNOWN_TAGS, type KnownTag } from '../utils/known-tags';
 import { base64ToBytes, bytesToBase64, formatBatchFileErrors } from '../utils/utils';
+import { pickWebImage } from '../utils/web-tag-editor';
 
 import { controller } from '/@/renderer/api/controller';
 import { eventEmitter } from '/@/renderer/events/event-emitter';
@@ -387,6 +389,11 @@ export const useMetadataEditor = ({ browser, songs: songsProp, utils }: UseMetad
 
     /** Opens a native file picker, reads the selected image, and applies it as the new artwork. */
     const handleChangeArtwork = useCallback(async () => {
+        if (!isElectron()) {
+            const file = await pickWebImage();
+            if (file) applyArtworkBytes(new Uint8Array(await file.arrayBuffer()), file.type);
+            return;
+        }
         const path = await window.api.localSettings.openFileSelector({
             filters: [{ extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp'], name: 'Images' }],
         });
