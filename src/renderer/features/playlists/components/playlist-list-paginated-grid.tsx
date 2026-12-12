@@ -1,6 +1,5 @@
 import { UseSuspenseQueryOptions } from '@tanstack/react-query';
 
-import { api } from '/@/renderer/api';
 import { useItemListPaginatedLoader } from '/@/renderer/components/item-list/helpers/item-list-paginated-loader';
 import { useGridRows } from '/@/renderer/components/item-list/helpers/use-grid-rows';
 import { useItemListScrollPersist } from '/@/renderer/components/item-list/helpers/use-item-list-scroll-persist';
@@ -9,6 +8,7 @@ import { ItemListWithPagination } from '/@/renderer/components/item-list/item-li
 import { useItemListPagination } from '/@/renderer/components/item-list/item-list-pagination/use-item-list-pagination';
 import { ItemListGridComponentProps } from '/@/renderer/components/item-list/types';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
+import { usePlaylistListQueryFn } from '/@/renderer/features/playlists/hooks/use-playlist-list-query-fn';
 import { useGeneralSettings } from '/@/renderer/store';
 import {
     LibraryItem,
@@ -37,7 +37,7 @@ export const PlaylistListPaginatedGrid = ({
         serverId: serverId,
     }) as UseSuspenseQueryOptions<number, Error, number, readonly unknown[]>;
 
-    const listQueryFn = api.controller.getPlaylistList;
+    const listQueryFn = usePlaylistListQueryFn();
 
     const { currentPage, onChange } = useItemListPagination();
 
