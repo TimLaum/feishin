@@ -18,6 +18,7 @@ import { pickWebImage } from '../utils/web-tag-editor';
 
 import { controller } from '/@/renderer/api/controller';
 import { eventEmitter } from '/@/renderer/events/event-emitter';
+import { queryClient } from '/@/renderer/lib/react-query';
 import { useCurrentServer, useSettingsStoreActions, useTagEditorSettings } from '/@/renderer/store';
 import { resolveSongPath } from '/@/renderer/utils/resolve-song-path';
 import { toast } from '/@/shared/components/toast/toast';
@@ -507,6 +508,10 @@ export const useMetadataEditor = ({ browser, songs: songsProp, utils }: UseMetad
                         itemType: LibraryItem.SONG,
                         serverId: server.id,
                     });
+                    // Tout le serveur est périmé après écriture (paroles figées à
+                    // staleTime Infinity sinon) : le player et la bibliothèque
+                    // rechargent les vraies métadonnées plutôt que le cache.
+                    queryClient.invalidateQueries({ queryKey: [server.id] });
                 }
 
                 if (close) {

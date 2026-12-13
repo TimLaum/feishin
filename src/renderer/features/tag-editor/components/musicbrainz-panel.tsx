@@ -135,18 +135,15 @@ export const MusicBrainzPanel = ({
         setApplyingKey(candidate.key);
         try {
             if (artworkOnly) return await applyArtwork(candidate);
-            // paroles lancées en parallèle de MusicBrainz ; jamais si des paroles sont déjà là
-            const lyricsAlready = !!firstValue(new Map(editor.sortedFieldEntries).get('lyrics'));
-            const lyricsPromise = lyricsAlready
-                ? Promise.resolve(null)
-                : fetchLyrics(
-                      candidate.artist || song.artistName,
-                      candidate.title || song.name,
-                      song.duration,
-                  ).catch((err) => {
-                      console.warn('LRCLib :', err);
-                      return null;
-                  });
+            // paroles lancées en parallèle de MusicBrainz ; l'application les rafraîchit toujours
+            const lyricsPromise = fetchLyrics(
+                candidate.artist || song.artistName,
+                candidate.title || song.name,
+                song.duration,
+            ).catch((err) => {
+                console.warn('LRCLib :', err);
+                return null;
+            });
             const release = await getRelease(candidate.releaseId);
             const tags = releaseToTags(release, candidate);
             if (!tags) throw new Error(t('page.itemDetail.musicbrainzTrackNotFound'));
