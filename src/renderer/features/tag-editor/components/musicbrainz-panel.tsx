@@ -33,6 +33,38 @@ const formatLength = (ms?: number) => {
 const firstValue = (value: unknown) =>
     (Array.isArray(value) ? value[0] : value) as string | undefined;
 
+// Paroles : LRCLib (API publique, CORS ouvert), synchronisées d'abord. Fetch direct depuis
+// le renderer comme MusicBrainz/Cover Art Archive : même code en web et sur PC.
+interface LrcLibResult {
+    instrumental?: boolean;
+    name: string;
+    plainLyrics: null | string;
+    syncedLyrics: null | string;
+}
+
+const fetchLyrics = async (
+    artist: string,
+    title: string,
+    durationMs?: number,
+): Promise<null | string> => {
+    const params = new URLSearchParams({ artist_name: artist, track_name: title });
+    if (durationMs) params.set('duration', String(Math.round(durationMs / 1000)));
+    const response = await fetch(`https://lrclib.net/api/search?${params}`, {
+        signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`LRCLib : HTTP ${response.status}`);
+    const results = (await response.json()) as LrcLibResult[];
+    const usable = results.filter((r) => !r.instrumental && (r.syncedLyrics || r.plainLyrics));
+    const normalized = title.trim().toLowerCase();
+    const exact = usable.find((r) => r.syncedLyrics && r.name.trim().toLowerCase() === normalized);
+    return (
+        exact?.syncedLyrics ??
+        usable.find((r) => r.syncedLyrics)?.syncedLyrics ??
+        usable[0]?.plainLyrics ??
+        null
+    );
+};
+
 interface MusicBrainzPanelProps {
     editor: ReturnType<typeof useMetadataEditor>;
     onApplied: (tab: 'artwork' | 'tags') => void;
@@ -42,7 +74,8 @@ interface MusicBrainzPanelProps {
 
 /**
  * Recherche titre + artiste sur MusicBrainz ; un clic sur un résultat remplit tous les champs
- * (et la pochette Cover Art Archive) dans l'éditeur. Rien n'est écrit avant « Enregistrer ».
+ * (plus la pochette Cover Art Archive et les paroles LRCLib) dans l'éditeur. Rien n'est écrit
+ * avant « Enregistrer ».
  */
 export const MusicBrainzPanel = ({
     editor,
@@ -102,6 +135,18 @@ export const MusicBrainzPanel = ({
         setApplyingKey(candidate.key);
         try {
             if (artworkOnly) return await applyArtwork(candidate);
+            // paroles lancées en parallèle de MusicBrainz ; jamais si des paroles sont déjà là
+            const lyricsAlready = !!firstValue(new Map(editor.sortedFieldEntries).get('lyrics'));
+            const lyricsPromise = lyricsAlready
+                ? Promise.resolve(null)
+                : fetchLyrics(
+                      candidate.artist || song.artistName,
+                      candidate.title || song.name,
+                      song.duration,
+                  ).catch((err) => {
+                      console.warn('LRCLib :', err);
+                      return null;
+                  });
             const release = await getRelease(candidate.releaseId);
             const tags = releaseToTags(release, candidate);
             if (!tags) throw new Error(t('page.itemDetail.musicbrainzTrackNotFound'));
@@ -124,6 +169,13 @@ export const MusicBrainzPanel = ({
             if (release['cover-art-archive']?.front) {
                 const cover = await getFrontCover(release.id).catch(() => null);
                 if (cover) editor.applyArtworkBytes(cover.bytes, cover.mimeType);
+            }
+
+            // paroles : bonus comme la pochette, n'empêche pas d'appliquer les tags
+            const lyrics = await lyricsPromise;
+            if (lyrics) {
+                editor.handleAddField('lyrics');
+                editor.handleFieldChange('lyrics', lyrics);
             }
 
             toast.success({ message: t('page.itemDetail.musicbrainzApplied') });
