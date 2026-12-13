@@ -4,6 +4,7 @@ import { Fragment } from 'react/jsx-runtime';
 
 import styles from './shared-full-screen-player-metadata.module.css';
 
+import { OfflineIndicator } from '/@/renderer/features/offline/components/offline-indicator';
 import {
     useIsRadioActive,
     useRadioPlayer,
@@ -131,9 +132,17 @@ export const SharedFullscreenPlayerMetadata = ({
                                 size="4xl"
                                 speed={50}
                             >
-                                {isRadioActive
-                                    ? radioMetadata?.title || stationName || 'Radio'
-                                    : currentSong?.name}
+                                {isRadioActive ? (
+                                    radioMetadata?.title || stationName || 'Radio'
+                                ) : (
+                                    <>
+                                        <OfflineIndicator
+                                            serverId={currentSong?._serverId}
+                                            songId={currentSong?.id}
+                                        />
+                                        {currentSong?.name}
+                                    </>
+                                )}
                             </TextScrolling>
                         ) : (
                             <Text
@@ -148,9 +157,17 @@ export const SharedFullscreenPlayerMetadata = ({
                                 }}
                                 w="100%"
                             >
-                                {isRadioActive
-                                    ? radioMetadata?.title || stationName || 'Radio'
-                                    : currentSong?.name}
+                                {isRadioActive ? (
+                                    radioMetadata?.title || stationName || 'Radio'
+                                ) : (
+                                    <>
+                                        <OfflineIndicator
+                                            serverId={currentSong?._serverId}
+                                            songId={currentSong?.id}
+                                        />
+                                        {currentSong?.name}
+                                    </>
+                                )}
                             </Text>
                         ))}
                     {showArtist && (
