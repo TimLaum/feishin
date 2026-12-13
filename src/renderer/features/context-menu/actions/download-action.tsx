@@ -35,6 +35,9 @@ export const DownloadAction = ({ ids }: DownloadActionProps) => {
         }
     }, [ids, server]);
 
+    // Web : téléchargement du fichier inutile, l'écoute hors ligne couvre le besoin
+    if (!isElectron()) return null;
+
     return (
         <ContextMenu.Item disabled={ids.length > 1} leftIcon="download" onSelect={onSelect}>
             {t('page.contextMenu.download')}

@@ -1,4 +1,5 @@
 import { openContextModal } from '@mantine/modals';
+import isElectron from 'is-electron';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -40,6 +41,9 @@ export const ShareAction = ({ ids, itemType }: ShareActionProps) => {
             title: t('page.contextMenu.shareItem'),
         });
     }, [ids, resourceType, t]);
+
+    // Web : partage d'élément inutile sur la PWA
+    if (!isElectron()) return null;
 
     return (
         <ContextMenu.Item leftIcon="share" onSelect={onSelect}>

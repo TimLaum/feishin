@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { useMemo } from 'react';
 
 import { AddToPlaylistAction } from '/@/renderer/features/context-menu/actions/add-to-playlist-action';
@@ -26,9 +27,13 @@ export const FolderContextMenu = ({ items, type }: FolderContextMenuProps) => {
             <PlayAction ids={ids} itemType={LibraryItem.FOLDER} />
             <ContextMenu.Divider />
             <AddToPlaylistAction items={ids} itemType={LibraryItem.FOLDER} />
-            <ContextMenu.Divider />
-            <DownloadAction ids={ids} />
-            <ShareAction ids={ids} itemType={LibraryItem.FOLDER} />
+            {isElectron() && (
+                <>
+                    <ContextMenu.Divider />
+                    <DownloadAction ids={ids} />
+                    <ShareAction ids={ids} itemType={LibraryItem.FOLDER} />
+                </>
+            )}
         </ContextMenu.Content>
     );
 };

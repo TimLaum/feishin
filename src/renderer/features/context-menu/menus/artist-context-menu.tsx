@@ -1,3 +1,4 @@
+import isElectron from 'is-electron';
 import { useMemo } from 'react';
 
 import { AddToPlaylistAction } from '/@/renderer/features/context-menu/actions/add-to-playlist-action';
@@ -34,9 +35,13 @@ export const ArtistContextMenu = ({ items, type }: ArtistContextMenuProps) => {
             <ContextMenu.Divider />
             <SetFavoriteAction ids={ids} itemType={LibraryItem.ARTIST} />
             <SetRatingAction ids={ids} itemType={LibraryItem.ARTIST} />
-            <ContextMenu.Divider />
-            <DownloadAction ids={ids} />
-            <ShareAction ids={ids} itemType={LibraryItem.ARTIST} />
+            {isElectron() && (
+                <>
+                    <ContextMenu.Divider />
+                    <DownloadAction ids={ids} />
+                    <ShareAction ids={ids} itemType={LibraryItem.ARTIST} />
+                </>
+            )}
             <ContextMenu.Divider />
             <GetInfoAction disabled={items.length === 0} items={items} />
         </ContextMenu.Content>
