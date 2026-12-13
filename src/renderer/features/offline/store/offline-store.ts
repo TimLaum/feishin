@@ -178,6 +178,8 @@ const withoutRef = (entry: OfflineEntry, ref: string): null | OfflineEntry => {
 // ── Store ──────────────────────────────────────────────────────────────────
 
 interface OfflineStore extends OfflinePersistedState {
+    // Téléchargement hors ligne de titres isolés sur l'appareil
+    downloadSongs: (songs: Song[]) => void;
     drainDeletions: (relPaths: string[]) => void;
     markDone: (
         key: string,
@@ -210,6 +212,35 @@ interface OfflineStore extends OfflinePersistedState {
 export const useOfflineStoreBase = create<OfflineStore>()(
     persist(
         (set, get) => ({
+            // Titre absent : mis en file avec la référence manuelle. Titre déjà
+            // présent ou en file : relancé, et la référence manuelle lui est ajoutée
+            // pour que le fichier survive au désabonnement des collections qui le
+            // couvrent déjà.
+            downloadSongs: (songs) =>
+                set((s) => {
+                    const entries = { ...s.entries };
+                    let order = 0;
+                    for (const song of songs) {
+                        const key = offlineKey(song._serverId, song.id);
+                        const current = entries[key];
+                        if (current) {
+                            entries[key] = {
+                                ...current,
+                                addedAt: Date.now(),
+                                error: null,
+                                refs: current.refs.includes(MANUAL_REF)
+                                    ? current.refs
+                                    : [...current.refs, MANUAL_REF],
+                                status: 'queued',
+                            };
+                        } else {
+                            entries[key] = createEntry(song, MANUAL_REF, order);
+                            order += 1;
+                        }
+                    }
+                    return { entries };
+                }),
+
             drainDeletions: (relPaths) =>
                 set((s) => {
                     const done = new Set(relPaths);
@@ -623,6 +654,7 @@ export const useOfflineModeSetting = (): boolean => {
 export const offlineActions = () => {
     const s = useOfflineStoreBase.getState();
     return {
+        downloadSongs: s.downloadSongs,
         drainDeletions: s.drainDeletions,
         markDone: s.markDone,
         markDownloading: s.markDownloading,

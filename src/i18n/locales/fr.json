@@ -521,6 +521,7 @@
             "goTo": "Aller à",
             "editMetadata": "Modifier les Métadonnées",
             "downloadOffline": "Télécharger pour l'écoute hors connexion",
+            "redownloadOffline": "Re-télécharger",
             "removeOffline": "Retirer des téléchargements"
         },
         "albumArtistList": {
