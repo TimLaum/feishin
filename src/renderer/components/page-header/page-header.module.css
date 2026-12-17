@@ -28,7 +28,7 @@
     width: 100%;
     height: 100%;
     pointer-events: auto;
-    user-select: auto;
+    user-select: inherit;
 
     button {
         -webkit-app-region: no-drag;

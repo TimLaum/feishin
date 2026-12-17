@@ -22,6 +22,7 @@ export const Spoiler = ({
 
     return (
         <MantineSpoiler
+            className="selectable-text"
             classNames={{ content: styles.spoiler, control: styles.control }}
             expanded={expanded}
             maxHeight={maxHeight}

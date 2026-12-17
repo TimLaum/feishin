@@ -1,7 +1,9 @@
 .root {
     font-family: var(--font-family);
     color: var(--theme-colors-foreground);
-    user-select: auto;
+
+    /* inherit et non auto : sur iOS, auto rend le texte sélectionnable dans une zone qui l'interdit */
+    user-select: inherit;
 }
 
 .muted {

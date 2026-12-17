@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { MouseEvent } from 'react';
+import { motion } from 'motion/react';
+import { MouseEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './mobile-playerbar.module.css';
@@ -26,7 +27,7 @@ import { PlayerStatus } from '/@/shared/types/types';
 
 // Mini lecteur mobile (façon Apple Music / Spotify) : carte compacte au-dessus des onglets,
 // pochette + titre + artiste, lecture/pause et suivant, fine barre de progression.
-// Toucher ouvre le lecteur plein écran, appui long ouvre le menu du titre.
+// Toucher ou glisser vers le haut ouvre le lecteur plein écran, appui long ouvre le menu du titre.
 export const MobilePlayerbar = () => {
     const { t } = useTranslation();
     const setFullScreenPlayerStore = useSetFullScreenPlayerStore();
@@ -53,6 +54,8 @@ export const MobilePlayerbar = () => {
         setFullScreenPlayerStore({ expanded: true });
     };
 
+    const isDraggedRef = useRef(false);
+
     const openContextMenu = (e: MouseEvent<HTMLDivElement>) => {
         e.preventDefault();
         if (!currentSong || isRadioActive) return;
@@ -64,10 +67,31 @@ export const MobilePlayerbar = () => {
 
     return (
         <div className={styles.container}>
-            <div
+            <motion.div
                 className={clsx(styles.card, PlaybackSelectors.mediaPlayer)}
+                // Geste inverse de la fermeture (mobile-fullscreen-player)
+                drag="y"
+                dragConstraints={{ bottom: 0, top: 0 }}
+                dragDirectionLock
+                dragElastic={{ bottom: 0, top: 0.4 }}
+                dragSnapToOrigin
                 onClick={openFullScreenPlayer}
+                // Glisser depuis un bouton ne doit pas l'actionner au relâchement
+                onClickCapture={(e) => {
+                    if (isDraggedRef.current) e.stopPropagation();
+                }}
                 onContextMenu={openContextMenu}
+                onDragEnd={(_, info) => {
+                    if (info.offset.y < -50 || info.velocity.y < -400) openFullScreenPlayer();
+                }}
+                onDragStart={() => {
+                    isDraggedRef.current = true;
+                    // Doigt resté posé avant de glisser : l'appui long vient d'ouvrir le menu
+                    ContextMenuController.end();
+                }}
+                onPointerDownCapture={() => {
+                    isDraggedRef.current = false;
+                }}
                 role="button"
             >
                 {(isSongDefined || isRadioActive) && (
@@ -143,7 +167,7 @@ export const MobilePlayerbar = () => {
                         />
                     </div>
                 )}
-            </div>
+            </motion.div>
         </div>
     );
 };

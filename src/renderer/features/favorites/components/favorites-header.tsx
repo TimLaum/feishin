@@ -14,6 +14,7 @@ import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library
 import { ListSearchInput } from '/@/renderer/features/shared/components/list-search-input';
 import { SongListHeaderFilters } from '/@/renderer/features/songs/components/song-list-header-filters';
 import { useSongListFilters } from '/@/renderer/features/songs/hooks/use-song-list-filters';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { Flex } from '/@/shared/components/flex/flex';
 import { Group } from '/@/shared/components/group/group';
@@ -31,6 +32,9 @@ export const FavoritesHeader = ({ itemType }: FavoritesHeaderProps) => {
     const { t } = useTranslation();
     const { customFilters, itemCount } = useListContext();
     const navigate = useNavigate();
+    const isMobile = useIsMobile();
+    // Mobile : pas la place pour le titre, la flèche et la pastille côte à côte
+    const countInSubtitle = isMobile && itemCount !== undefined;
 
     const albumFilters = useAlbumListFilters();
     const albumArtistFilters = useAlbumArtistListFilters();
@@ -78,25 +82,31 @@ export const FavoritesHeader = ({ itemType }: FavoritesHeaderProps) => {
                             <DropdownMenu position="right">
                                 <DropdownMenu.Target>
                                     <Stack gap={0} style={{ cursor: 'pointer' }}>
-                                        <Group>
-                                            <TextTitle isNoSelect order={3}>
+                                        <Group gap="xs" wrap="nowrap">
+                                            <TextTitle isNoSelect order={3} overflow="hidden">
                                                 {t('page.favorites.title')}
                                             </TextTitle>
                                             <Icon icon="dropdown" size="xl" />
                                         </Group>
                                         <Text isMuted size="sm">
                                             {itemType === LibraryItem.ALBUM &&
-                                                t('entity.album', {
-                                                    count: 2,
-                                                })}
+                                                (countInSubtitle
+                                                    ? t('entity.albumWithCount', {
+                                                          count: itemCount,
+                                                      })
+                                                    : t('entity.album', { count: 2 }))}
                                             {itemType === LibraryItem.ALBUM_ARTIST &&
-                                                t('entity.artist', {
-                                                    count: 2,
-                                                })}
+                                                (countInSubtitle
+                                                    ? t('entity.artistWithCount', {
+                                                          count: itemCount,
+                                                      })
+                                                    : t('entity.artist', { count: 2 }))}
                                             {itemType === LibraryItem.SONG &&
-                                                t('entity.track', {
-                                                    count: 2,
-                                                })}
+                                                (countInSubtitle
+                                                    ? t('entity.trackWithCount', {
+                                                          count: itemCount,
+                                                      })
+                                                    : t('entity.track', { count: 2 }))}
                                         </Text>
                                     </Stack>
                                 </DropdownMenu.Target>
@@ -133,9 +143,11 @@ export const FavoritesHeader = ({ itemType }: FavoritesHeaderProps) => {
                                 </DropdownMenu.Dropdown>
                             </DropdownMenu>
                         </LibraryHeaderBar.Title>
-                        <LibraryHeaderBar.Badge isLoading={!itemCount}>
-                            {itemCount}
-                        </LibraryHeaderBar.Badge>
+                        {!isMobile && (
+                            <LibraryHeaderBar.Badge isLoading={!itemCount}>
+                                {itemCount}
+                            </LibraryHeaderBar.Badge>
+                        )}
                     </LibraryHeaderBar>
                     <Group wrap="nowrap">
                         {itemType === LibraryItem.SONG && <DownloadOfflineButton />}

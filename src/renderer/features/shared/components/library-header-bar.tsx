@@ -1,6 +1,7 @@
 import { closeAllModals } from '@mantine/modals';
 import { AnimatePresence } from 'motion/react';
 import { CSSProperties, memo, ReactNode, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './library-header-bar.module.css';
 
@@ -8,6 +9,7 @@ import { useIsPlayerFetching, usePlayer } from '/@/renderer/features/player/cont
 import { MobileBackButton } from '/@/renderer/features/shared/components/mobile-back-button';
 import { DefaultPlayButton } from '/@/renderer/features/shared/components/play-button';
 import { PlayButtonGroupPopover } from '/@/renderer/features/shared/components/play-button-group';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCurrentServerId } from '/@/renderer/store';
 import { Badge, BadgeProps } from '/@/shared/components/badge/badge';
 import { Spinner } from '/@/shared/components/spinner/spinner';
@@ -55,6 +57,8 @@ const HeaderPlayButton = ({
     variant = 'filled',
     ...props
 }: HeaderPlayButtonProps) => {
+    const { t } = useTranslation();
+    const isMobile = useIsMobile();
     const serverId = useCurrentServerId();
     const player = usePlayer();
 
@@ -81,9 +85,11 @@ const HeaderPlayButton = ({
     return (
         <div className={styles.playButtonContainer}>
             <DefaultPlayButton
+                aria-label={t('player.play')}
                 className={className}
                 loading={isPlayerFetching}
-                onClick={() => setIsOpen((prev) => !prev)}
+                // Mobile : lecture directe, le choix « suivant / à la fin » recouvrait la page
+                onClick={() => (isMobile ? handlePlay(Play.NOW) : setIsOpen((prev) => !prev))}
                 ref={buttonRef}
                 variant={variant}
                 {...props}
@@ -116,7 +122,12 @@ interface HeaderBadgeProps extends BadgeProps {
 }
 
 const HeaderBadge = ({ children, isLoading, ...props }: HeaderBadgeProps) => {
-    return <Badge {...props}>{isLoading ? <Spinner container size="sm" /> : children}</Badge>;
+    // Nombre toujours lisible : c'est le titre qui se coupe
+    return (
+        <Badge flex="none" {...props}>
+            {isLoading ? <Spinner container size="sm" /> : children}
+        </Badge>
+    );
 };
 
 export const LibraryHeaderBar = Object.assign(memo(LibraryHeaderBarComponent), {

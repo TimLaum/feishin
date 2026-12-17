@@ -1,6 +1,6 @@
 .root {
     box-sizing: border-box;
-    user-select: auto;
+    user-select: inherit;
     background: alpha(var(--theme-colors-background), 0.5);
     border: 1px solid var(--theme-colors-border);
     transition: background-color 0.2s ease-in-out;

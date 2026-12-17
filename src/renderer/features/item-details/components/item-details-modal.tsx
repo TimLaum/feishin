@@ -494,6 +494,7 @@ export const ItemDetailsModal = ({ item, items }: ItemDetailsModalProps) => {
                 />
             )}
             <Table
+                className="selectable-text"
                 highlightOnHover={false}
                 styles={{
                     th: {

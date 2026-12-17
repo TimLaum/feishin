@@ -52,6 +52,22 @@ img {
     -webkit-user-drag: none;
 }
 
+/* Mobile : un appui long ouvre un menu, il ne sélectionne pas (fenêtres et menus compris, hors de
+   #mobile-layout) ; sauf le texte utile à copier, marqué .selectable-text */
+@media (width <= 768px) {
+    body {
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea,
+    .selectable-text {
+        user-select: text;
+        -webkit-touch-callout: default;
+    }
+}
+
 @media only screen and (width < 640px) {
     body,
     html {
