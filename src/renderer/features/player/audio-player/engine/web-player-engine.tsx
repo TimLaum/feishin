@@ -5,6 +5,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'r
 
 import packageJson from '../../../../../../package.json';
 
+import { iosStreamUrl } from '/@/renderer/features/player/audio-player/hooks/use-stream-url';
 import { AudioPlayer, PlayerOnProgressProps } from '/@/renderer/features/player/audio-player/types';
 import { convertToLogVolume } from '/@/renderer/features/player/audio-player/utils/player-utils';
 import { nasFetch } from '/@/renderer/features/web-search/nas-fetch';
@@ -192,6 +193,9 @@ const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) =>
     if (!src || src.startsWith('data:')) return;
     reloading.set(audio, time);
     iosTrace('reload', audio, `vers=${time.toFixed(1)}`);
+    // Fichier préparé par l'API musique : son adresse signée expire (24 h), il en faut une neuve
+    const iosId = /\/ios\/(\w+)\.flac$/.exec(new URL(src, window.location.href).pathname)?.[1];
+    const base = iosId ? await iosStreamUrl(iosId).catch(() => src) : src;
     const id = new URL(src, window.location.href).searchParams.get('id');
     if (id) await nasFetch(`/prewarm/${id}?wait=1`, { method: 'POST' }).catch(() => undefined);
     // Titre changé pendant l'attente : on n'y touche plus
@@ -199,13 +203,14 @@ const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) =>
         reloading.delete(audio);
         return;
     }
-    const fresh = new URL(src, window.location.href);
+    const fresh = new URL(base, window.location.href);
     fresh.searchParams.set('_r', String(Date.now()));
     const target = fresh.toString();
     const onMeta = () => {
         audio.removeEventListener('loadedmetadata', onMeta);
         if (audio.src === target) {
-            audio.currentTime = reloading.get(audio) ?? time;
+            const position = reloading.get(audio) ?? time;
+            if (position > 0) audio.currentTime = position;
             if (play) audio.play().catch((e) => iosTrace('play-refus', audio, String(e?.name)));
         }
         reloading.delete(audio);
@@ -221,6 +226,9 @@ const reloadAt = async (audio: HTMLAudioElement, time: number, play: boolean) =>
 const STALL_MS = 8000;
 const LONG_PAUSE_MS = 20_000;
 const MAX_RELOADS = 2;
+// Titre arrêté à sa fin sans que iOS l'annonce (« ended » absent après une longue pause)
+const END_MARGIN_S = 0.5;
+const END_STALL_MS = 1500;
 
 export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
     const {
@@ -430,8 +438,36 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                         retryCount: networkRetryCountRef.current,
                     });
                     const audio = target;
+                    const { currentTime: position, src } = audio;
+
+                    // iPhone : connexion lâchée pendant une longue pause ou adresse expirée. Un
+                    // simple load() relançait le titre du début
+                    if (singleElement) {
+                        const resumeAt = reloading.get(audio) ?? position;
+                        reloading.delete(audio);
+                        setTimeout(
+                            () => {
+                                if (audio.src !== src) return;
+                                const { status } = usePlayerStoreBase.getState().player;
+                                reloadAt(audio, resumeAt, status === PlayerStatus.PLAYING);
+                            },
+                            networkRetryCountRef.current === 1 ? 0 : NETWORK_RETRY_DELAY_MS,
+                        );
+                        return;
+                    }
+
                     setTimeout(() => {
+                        if (audio.src !== src) return;
                         pauseBothPlayers();
+                        if (position > 0) {
+                            audio.addEventListener(
+                                'loadedmetadata',
+                                () => {
+                                    if (audio.src === src) audio.currentTime = position;
+                                },
+                                { once: true },
+                            );
+                        }
                         audio.load();
                         audio.play().catch(() => {
                             logger.error('Playback error, retries exhausted', {
@@ -521,7 +557,8 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         };
         events.forEach((type) => document.addEventListener(type, onEvent, true));
         // Lecture/Pause de l'écran verrouillé faits par iOS sur l'élément : le store suit. La pause
-        // de fin de titre (ended) n'en est pas une, l'enchaînement s'en charge.
+        // de fin de titre (ended) n'en est pas une, l'enchaînement s'en charge ; celle d'une erreur
+        // non plus, sinon la reprise revenait au bon endroit mais en pause.
         const syncStatus = (e: Event) => {
             const audio = e.target;
             if (!(audio instanceof HTMLAudioElement) || !audio.src || audio.src.startsWith('data:'))
@@ -532,7 +569,12 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
                 usePlayerStoreBase.setState((state) => {
                     state.player.status = PlayerStatus.PLAYING;
                 });
-            } else if (e.type === 'pause' && !audio.ended && status === PlayerStatus.PLAYING) {
+            } else if (
+                e.type === 'pause' &&
+                !audio.ended &&
+                !audio.error &&
+                status === PlayerStatus.PLAYING
+            ) {
                 iosTrace('ios-pause', audio);
                 usePlayerStoreBase.setState((state) => {
                     state.player.status = PlayerStatus.PAUSED;
@@ -563,6 +605,10 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
 
     // Surveillance iPhone : reprise après une longue pause, lecture figée (voir reloadAt)
     const pausedAt = useRef(0);
+    const onEndedRef = useRef(onEndedPlayer1);
+    useEffect(() => {
+        onEndedRef.current = playerNum === 1 ? onEndedPlayer1 : onEndedPlayer2;
+    }, [onEndedPlayer1, onEndedPlayer2, playerNum]);
     useEffect(() => {
         if (!singleElement) return undefined;
         const audio = player1Ref.current?.getInternalPlayer();
@@ -582,22 +628,47 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         let last = audio.currentTime;
         let since = Date.now();
         let reloads = 0;
+        // Titre chargé dans l'élément : en retard sur le store tant que l'URL du suivant n'est pas
+        // prête, il ne faut alors ni recharger l'ancien ni sauter un titre de plus
+        const currentId = () => usePlayerStoreBase.getState().getCurrentSong()?._uniqueId;
+        let loadedId = currentId();
         // Nouveau titre ou lecture repartie : compteurs remis à zéro (événements de l'élément,
         // pas les props React, en retard sur les changements faits hors rendu)
         const reset = () => {
             last = audio.currentTime;
             since = Date.now();
         };
+        const onLoadStart = () => {
+            loadedId = currentId();
+            reset();
+        };
         const onPlaying = () => {
             reloads = 0;
             reset();
         };
-        audio.addEventListener('loadstart', reset);
+        audio.addEventListener('loadstart', onLoadStart);
         audio.addEventListener('playing', onPlaying);
         const id = setInterval(() => {
             const loading = audio.readyState < HTMLMediaElement.HAVE_METADATA || audio.seeking;
-            if (reloading.has(audio) || loading || audio.currentTime !== last) {
+            const awaitingNext = audio.src.startsWith('data:') || currentId() !== loadedId;
+            if (reloading.has(audio) || loading || awaitingNext || audio.currentTime !== last) {
                 reset();
+            } else if (
+                !audio.loop &&
+                audio.currentTime >= audio.duration - END_MARGIN_S &&
+                Date.now() - since > END_STALL_MS
+            ) {
+                // Le recharger ici le relançait du début : play() à la fin repart de zéro
+                iosTrace('fin non annoncée', audio);
+                reset();
+                onEndedRef.current();
+                // File d'un seul titre répétée : même source, rien ne la relancerait
+                if (
+                    currentId() === loadedId &&
+                    usePlayerStoreBase.getState().player.status === PlayerStatus.PLAYING
+                ) {
+                    reloadAt(audio, 0, true);
+                }
             } else if (Date.now() - since > STALL_MS && reloads < MAX_RELOADS) {
                 reloads += 1;
                 iosTrace('figé', audio);
@@ -607,7 +678,7 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         }, 1000);
         return () => {
             clearInterval(id);
-            audio.removeEventListener('loadstart', reset);
+            audio.removeEventListener('loadstart', onLoadStart);
             audio.removeEventListener('playing', onPlaying);
         };
     }, [playerStatus, singleElement, isLoading]);
