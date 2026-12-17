@@ -64,6 +64,8 @@ export const startScanWatch = () => {
 const invalidateLibraryQueriesAfterScan = (queryClient: QueryClient, serverId: string) => {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.songs.root(serverId) }),
+        // paroles en staleTime Infinity : sinon celles d'avant l'édition des tags restent affichées
+        queryClient.invalidateQueries({ queryKey: queryKeys.songs.lyrics(serverId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.albums.root(serverId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.albumArtists.root(serverId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.artists.root(serverId) }),
