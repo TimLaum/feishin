@@ -1,5 +1,6 @@
 {
     "player": {
+        "similarSongs": "Titres similaires",
         "jam": "Jam",
         "jamAdded": "Ajouté au jam",
         "jamAddSong": "Ajouter au jam",
@@ -78,6 +79,7 @@
         "nothingPlaying": "Aucune lecture"
     },
     "action": {
+        "deleteSong": "Supprimer le titre",
         "editPlaylist": "Éditer $t(entity.playlist, {\"count\": 1})",
         "goToPage": "Aller à la page",
         "moveToTop": "Déplacer en haut",
@@ -148,6 +150,7 @@
         "manage": "Gérer",
         "limit": "Limite",
         "minimize": "Minimiser",
+        "moreOptions": "Plus d'options",
         "modified": "Modifié",
         "duration": "Durée",
         "name": "Nom",
@@ -350,6 +353,7 @@
     },
     "page": {
         "sidebar": {
+            "downloads": "Téléchargements",
             "nowPlaying": "Lecture en cours",
             "playlists": "Listes de lecture",
             "search": "Recherche",
@@ -443,6 +447,7 @@
             "rescanLibrary": "Re-analyser la bibliothèque"
         },
         "home": {
+            "playlists": "Playlists",
             "mixes": "Tes mixes",
             "mostPlayed": "Les plus joués",
             "newlyAdded": "Ajoutés récemment",
@@ -679,7 +684,8 @@
             "favorites": "Favoris",
             "download": "Télécharger",
             "more": "Plus",
-            "label": "Navigation principale"
+            "label": "Navigation principale",
+            "rotateBack": "Remets ton iPhone à la verticale"
         }
     },
     "setting": {

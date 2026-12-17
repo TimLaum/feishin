@@ -58,6 +58,8 @@ const _ActionIcon = forwardRef<HTMLButtonElement, ActionIconProps>(
         const compactSize = isCompactSize(size) ? (size as string) : undefined;
 
         const actionIconProps: ActionIconProps & { 'data-size'?: string } = {
+            // Bouton à icône seule : l'infobulle sert aussi de nom pour VoiceOver
+            'aria-label': typeof tooltip?.label === 'string' ? tooltip.label : undefined,
             classNames: memoizedClassNames,
             size: mantineSize,
             variant,

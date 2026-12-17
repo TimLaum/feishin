@@ -23,11 +23,11 @@ export const NEW_RELEASES_LIMIT = 50;
 
 // Time-window options for the New Releases header (label / days).
 export const DAYS_OPTIONS = [
-    { label: '1 week', value: '7' },
-    { label: '2 weeks', value: '14' },
-    { label: '3 weeks', value: '21' },
-    { label: '1 month', value: '30' },
-    { label: '2 months', value: '60' },
+    { label: '1 semaine', value: '7' },
+    { label: '2 semaines', value: '14' },
+    { label: '3 semaines', value: '21' },
+    { label: '1 mois', value: '30' },
+    { label: '2 mois', value: '60' },
 ];
 
 // Results-per-genre options.
@@ -43,7 +43,7 @@ export const fetchNewReleases = async (
     limitPerGenre = NEW_RELEASES_LIMIT,
 ): Promise<NewReleaseGenreGroup[]> => {
     const res = await nasFetch(`/new-releases?days=${days}&limit_per_genre=${limitPerGenre}`);
-    if (!res.ok) throw new Error(`Failed to load new releases: ${res.statusText}`);
+    if (!res.ok) throw new Error(`Impossible de charger les nouveautés : ${res.statusText}`);
     return res.json();
 };
 

@@ -38,7 +38,7 @@ const GenreCard = ({ group, onOpen }: GenreCardProps) => {
                 )}
                 <div className={styles.genreOverlay}>
                     <span className={styles.genreName}>{group.genre}</span>
-                    <span className={styles.genreCount}>{group.count} releases</span>
+                    <span className={styles.genreCount}>{group.count} sorties</span>
                 </div>
             </div>
         </button>
@@ -70,16 +70,16 @@ export const NewReleasesContent = () => {
                 }}
             >
                 <Group align="center" gap="md" mb="sm">
-                    <TextTitle order={3}>New Releases</TextTitle>
+                    <TextTitle order={3}>Nouveautés</TextTitle>
                     <Text isMuted size="sm">
-                        By genre
+                        Par genre
                     </Text>
                 </Group>
                 <Group gap="sm">
                     <Select
                         allowDeselect={false}
                         data={DAYS_OPTIONS}
-                        label="Window"
+                        label="Période"
                         onChange={(v) => v && setDays(Number(v))}
                         size="xs"
                         style={{ width: 120 }}
@@ -88,7 +88,7 @@ export const NewReleasesContent = () => {
                     <Select
                         allowDeselect={false}
                         data={LIMIT_OPTIONS}
-                        label="Per genre"
+                        label="Par genre"
                         onChange={(v) => v && setLimitPerGenre(Number(v))}
                         size="xs"
                         style={{ width: 100 }}
@@ -100,19 +100,21 @@ export const NewReleasesContent = () => {
             <ScrollArea style={{ flex: 1 }}>
                 {isFetching && groups.length === 0 && (
                     <Center h={200}>
-                        <Text isMuted>Loading new releases…</Text>
+                        <Text isMuted>Chargement des nouveautés…</Text>
                     </Center>
                 )}
                 {isError && (
                     <Center h={200}>
                         <Text style={{ color: 'var(--mantine-color-red-6)' }}>
-                            {error instanceof Error ? error.message : 'Failed to load new releases'}
+                            {error instanceof Error
+                                ? error.message
+                                : 'Impossible de charger les nouveautés'}
                         </Text>
                     </Center>
                 )}
                 {!isFetching && !isError && groups.length === 0 && (
                     <Center h={200}>
-                        <Text isMuted>No new releases found</Text>
+                        <Text isMuted>Aucune nouveauté trouvée</Text>
                     </Center>
                 )}
 

@@ -21,6 +21,7 @@ export const PlayerButton = forwardRef<HTMLButtonElement, PlayerButtonProps>(
             return (
                 <Tooltip {...tooltip}>
                     <ActionIcon
+                        aria-label={typeof tooltip.label === 'string' ? tooltip.label : undefined}
                         className={clsx({
                             [styles.active]: isActive,
                         })}

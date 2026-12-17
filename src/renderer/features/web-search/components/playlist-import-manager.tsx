@@ -15,8 +15,8 @@ import { toast } from '/@/shared/components/toast/toast';
 const POLL_INTERVAL_MS = 3000;
 
 const summarize = (job: PlaylistImportJob): string => {
-    const parts = [`${acquiredCount(job)}/${job.total ?? 0} tracks`];
-    if (job.failed) parts.push(`${job.failed} failed`);
+    const parts = [`${acquiredCount(job)}/${job.total ?? 0} titres`];
+    if (job.failed) parts.push(`${job.failed} en échec`);
     return parts.join(' · ');
 };
 
@@ -45,14 +45,14 @@ export const PlaylistImportManager = () => {
             if (job.status === 'error') {
                 toast.error({
                     message: job.error ?? job.warning ?? summarize(job),
-                    title: `Import failed — ${job.playlist_name ?? 'playlist'}`,
+                    title: `Échec de l'import : ${job.playlist_name ?? 'playlist'}`,
                 });
                 return;
             }
 
             toast.success({
                 message: summarize(job),
-                title: `Playlist imported — ${job.playlist_name ?? 'playlist'}`,
+                title: `Playlist importée : ${job.playlist_name ?? 'playlist'}`,
             });
 
             // Le m3u n'est visible qu'après le scan Navidrome : cet id est le
@@ -74,9 +74,9 @@ export const PlaylistImportManager = () => {
                 }
             } catch (err) {
                 if (stopped) return;
-                const message = err instanceof Error ? err.message : 'Polling error';
+                const message = err instanceof Error ? err.message : "Suivi de l'import impossible";
                 setActiveJob({ error: message, job_id: jobId, status: 'error' });
-                toast.error({ message, title: 'Playlist import' });
+                toast.error({ message, title: 'Import de playlist' });
             }
         };
 

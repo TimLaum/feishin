@@ -113,7 +113,7 @@ export const GenreDetailContent = () => {
             }));
             setTracks(prefixed);
         } catch (err) {
-            setTracksError(err instanceof Error ? err.message : 'Failed to load tracks');
+            setTracksError(err instanceof Error ? err.message : 'Impossible de charger les titres');
         } finally {
             setIsLoadingTracks(false);
         }
@@ -150,26 +150,26 @@ export const GenreDetailContent = () => {
                         type="button"
                     >
                         <RiArrowLeftLine size={16} />
-                        Back
+                        Retour
                     </button>
                     <TextTitle order={3}>{group?.genre ?? 'Genre'}</TextTitle>
                     {group && (
                         <Text isMuted size="sm">
-                            {group.count} releases
+                            {group.count} sorties
                         </Text>
                     )}
                 </Group>
                 <Group align="flex-end" gap="sm">
                     <TextInput
                         onChange={(e) => setFilter(e.currentTarget.value)}
-                        placeholder="Filter by album or artist…"
+                        placeholder="Filtrer par album ou artiste…"
                         style={{ flex: 1, maxWidth: 360 }}
                         value={filter}
                     />
                     <Select
                         allowDeselect={false}
                         data={DAYS_OPTIONS}
-                        label="Window"
+                        label="Période"
                         onChange={(v) => v && setDays(Number(v))}
                         size="xs"
                         style={{ width: 120 }}
@@ -178,7 +178,7 @@ export const GenreDetailContent = () => {
                     <Select
                         allowDeselect={false}
                         data={LIMIT_OPTIONS}
-                        label="Per genre"
+                        label="Par genre"
                         onChange={(v) => v && setLimitPerGenre(Number(v))}
                         size="xs"
                         style={{ width: 100 }}
@@ -190,25 +190,25 @@ export const GenreDetailContent = () => {
             <ScrollArea style={{ flex: 1 }}>
                 {isFetching && !group && (
                     <Center h={200}>
-                        <Text isMuted>Loading…</Text>
+                        <Text isMuted>Chargement…</Text>
                     </Center>
                 )}
                 {isError && (
                     <Center h={200}>
                         <Text style={{ color: 'var(--mantine-color-red-6)' }}>
-                            {error instanceof Error ? error.message : 'Failed to load'}
+                            {error instanceof Error ? error.message : 'Chargement impossible'}
                         </Text>
                     </Center>
                 )}
                 {!isFetching && !group && (
                     <Center h={200}>
-                        <Text isMuted>Genre not found</Text>
+                        <Text isMuted>Genre introuvable</Text>
                     </Center>
                 )}
 
                 {group && albums.length === 0 && normalizedFilter && (
                     <Center h={200}>
-                        <Text isMuted>No releases match “{filter.trim()}”</Text>
+                        <Text isMuted>Aucune sortie pour « {filter.trim()} »</Text>
                     </Center>
                 )}
 
@@ -240,14 +240,14 @@ export const GenreDetailContent = () => {
                             size="xs"
                             variant="filled"
                         >
-                            Download All
+                            Tout télécharger
                         </Button>
                     </Group>
                 )}
                 {isLoadingTracks && (
                     <Center py="md">
                         <Text isMuted size="sm">
-                            Loading tracks…
+                            Chargement des titres…
                         </Text>
                     </Center>
                 )}

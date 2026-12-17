@@ -165,7 +165,7 @@ export const queueDownload = async (
             downloadId: download_id,
             state: {
                 downloadId: download_id,
-                message: 'Searching…',
+                message: 'Recherche…',
                 progress: 0,
                 status: 'active',
             },
@@ -176,7 +176,7 @@ export const queueDownload = async (
             artist: result.artist,
             downloadId: '',
             state: {
-                message: err instanceof Error ? err.message : 'Failed to start download',
+                message: err instanceof Error ? err.message : 'Téléchargement non lancé',
                 status: 'error',
             },
             title: result.title,
@@ -365,7 +365,7 @@ export const ResultRow = ({ isPlaying, noArtistLink, onPlay, rank, result }: Res
             {/* In-library badge */}
             {isInLibrary && (
                 <Badge color="green" size="xs" variant="light">
-                    In library
+                    Dans la bibliothèque
                 </Badge>
             )}
             {librarySongId && (
@@ -641,7 +641,7 @@ export const AlbumRow = ({ album, isExpanded, onPlay, onToggle, playingId }: Alb
                     {isLoadingTracks && (
                         <Center py="md">
                             <Text isMuted size="sm">
-                                Loading tracks…
+                                Chargement des pistes…
                             </Text>
                         </Center>
                     )}
@@ -837,7 +837,7 @@ export const WebSearchContent = () => {
                 }}
             >
                 <Group align="center" gap="md" mb="sm">
-                    <TextTitle order={3}>Web Search</TextTitle>
+                    <TextTitle order={3}>Télécharger</TextTitle>
                 </Group>
                 <Group gap="sm">
                     {isSearchMode && (
@@ -845,7 +845,7 @@ export const WebSearchContent = () => {
                             <TextInput
                                 onChange={(e) => setInputValue(e.currentTarget.value)}
                                 onKeyDown={handleKeyDown}
-                                placeholder="Search for a track, artist, album…"
+                                placeholder="Titre, artiste, album…"
                                 style={{ flex: 1, maxWidth: 600 }}
                                 value={inputValue}
                             />
@@ -854,7 +854,7 @@ export const WebSearchContent = () => {
                                 onClick={handleSearch}
                                 variant="filled"
                             >
-                                Search
+                                Rechercher
                             </Button>
                         </>
                     )}
@@ -898,24 +898,24 @@ export const WebSearchContent = () => {
                 {viewMode === 'downloads' && <WebDownloadsPanel />}
                 {isSearchMode && !query && (
                     <Center h={200}>
-                        <Text isMuted>Enter a search query to find {viewMode}</Text>
+                        <Text isMuted>Cherche un titre, un album ou un artiste à télécharger</Text>
                     </Center>
                 )}
                 {isSearchMode && query && isInitialLoading && (
                     <Center h={200}>
-                        <Text isMuted>Searching…</Text>
+                        <Text isMuted>Recherche…</Text>
                     </Center>
                 )}
                 {isSearchMode && isError && (
                     <Center h={200}>
                         <Text style={{ color: 'var(--mantine-color-red-6)' }}>
-                            {error instanceof Error ? error.message : 'Search failed'}
+                            {error instanceof Error ? error.message : 'Échec de la recherche'}
                         </Text>
                     </Center>
                 )}
                 {isSearchMode && !isInitialLoading && resultCount === 0 && query && !isError && (
                     <Center h={200}>
-                        <Text isMuted>No results found</Text>
+                        <Text isMuted>Aucun résultat</Text>
                     </Center>
                 )}
 
@@ -937,14 +937,14 @@ export const WebSearchContent = () => {
                                     onClick={handleLoadMore}
                                     variant="default"
                                 >
-                                    Load more
+                                    Voir plus
                                 </Button>
                             </Center>
                         )}
                         {!hasMore && sortedResults.length > 0 && (
                             <Center py="md">
                                 <Text isMuted size="xs">
-                                    {sortedResults.length} results
+                                    {sortedResults.length} résultats
                                 </Text>
                             </Center>
                         )}
@@ -980,7 +980,7 @@ export const WebSearchContent = () => {
                                     onClick={handleLoadMore}
                                     variant="default"
                                 >
-                                    Load more
+                                    Voir plus
                                 </Button>
                             </Center>
                         )}

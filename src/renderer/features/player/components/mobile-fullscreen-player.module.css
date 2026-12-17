@@ -75,7 +75,16 @@
     align-items: center;
     justify-content: flex-start;
     width: 100%;
-    padding: 1rem;
+    padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem 0.5rem;
+}
+
+/* Cibles tactiles de 44 px minimum (recommandation Apple) */
+.header button,
+.controls-container button,
+.queue-header button,
+.lyrics-header button {
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .header-info {
@@ -194,6 +203,7 @@
     align-items: stretch;
     justify-content: center;
     width: 100%;
+    padding-bottom: calc(env(safe-area-inset-bottom) / 2);
     margin-top: auto;
     border-top: 1px solid var(--theme-colors-border);
 }
@@ -222,7 +232,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 1rem;
+    padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem 0.5rem;
 }
 
 .lyrics-content {

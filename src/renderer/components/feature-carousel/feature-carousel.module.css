@@ -155,10 +155,35 @@
     text-align: left;
 }
 
-/* Hide metadata on screens smaller than xs */
+/* Mobile : pochette plus petite pour laisser la place au titre et à l'artiste */
 @media (width < 36em) {
+    .single-carousel-container .carousel {
+        min-height: 0;
+        padding: 0;
+        touch-action: pan-y;
+    }
+
+    .single-carousel-container .carousel-item {
+        min-height: 0;
+    }
+
+    .single-carousel-container .carousel-item .content {
+        align-items: center;
+        min-height: 0;
+        padding: var(--theme-spacing-md);
+    }
+
     .single-carousel-container .carousel-item .content .metadata-section {
-        display: none;
+        min-width: 0;
+    }
+
+    .single-carousel-container .title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        font-size: 1.1rem !important;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -188,6 +213,12 @@
 .single-carousel-container .album-image-container {
     width: 200px;
     max-width: 200px;
+}
+
+@media (width < 36em) {
+    .single-carousel-container .album-image-container {
+        width: 130px;
+    }
 }
 
 .album-image-container::before {
@@ -298,6 +329,14 @@
 .single-carousel-container:hover .nav-arrow-right {
     pointer-events: auto;
     opacity: 1;
+}
+
+/* Au doigt on balaie : les flèches de souris restaient collées après un appui */
+@media (width <= 768px) {
+    .single-carousel-container .nav-arrow-left,
+    .single-carousel-container .nav-arrow-right {
+        display: none;
+    }
 }
 
 @container (min-width: $mantine-breakpoint-xs) {

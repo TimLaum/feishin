@@ -29,22 +29,20 @@ import {
     useRadioPlayer,
 } from '/@/renderer/features/radio/hooks/use-radio-player';
 import { useSetFavorite } from '/@/renderer/features/shared/hooks/use-set-favorite';
-import { useSetRating } from '/@/renderer/features/shared/hooks/use-set-rating';
 import { useFastAverageColor } from '/@/renderer/hooks';
+import { useWakeLock } from '/@/renderer/hooks/use-wake-lock';
 import {
-    useCurrentServer,
     useFullScreenPlayerStore,
     useFullScreenPlayerStoreActions,
     usePlayerData,
     usePlayerSong,
     useSetFullScreenPlayerStore,
     useShowFavorites,
-    useShowRatings,
 } from '/@/renderer/store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Stack } from '/@/shared/components/stack/stack';
 import { Text } from '/@/shared/components/text/text';
-import { LibraryItem, ServerType } from '/@/shared/types/domain-types';
+import { LibraryItem } from '/@/shared/types/domain-types';
 import { ItemListKey } from '/@/shared/types/types';
 
 const mainBackground = 'var(--theme-colors-background)';
@@ -431,14 +429,11 @@ export const MobileFullscreenPlayer = () => {
     const { currentSong: currentSongData } = usePlayerData();
     const isRadioActive = useIsRadioActive();
     const { metadata: radioMetadata, stationName } = useRadioPlayer();
-    const server = useCurrentServer();
 
     const effectiveDynamicBackground = dynamicBackground;
 
     const setFavorite = useSetFavorite();
-    const showRatingsSetting = useShowRatings();
     const showFavorites = useShowFavorites();
-    const setRating = useSetRating();
 
     const [isPageHovered, setIsPageHovered] = useState(false);
 
@@ -482,23 +477,11 @@ export const MobileFullscreenPlayer = () => {
         setStore({ activeTab: activeTab === 'lyrics' ? 'player' : 'lyrics' });
     }, [activeTab, setStore]);
 
-    const handleUpdateRating = useCallback(
-        (rating: number) => {
-            if (!currentSong?.id) return;
-
-            setRating(currentSong._serverId, [currentSong.id], LibraryItem.SONG, rating);
-        },
-        [currentSong, setRating],
-    );
-
     const isPlayerState = activeTab !== 'queue' && activeTab !== 'lyrics';
     const isQueueState = activeTab === 'queue';
     const isLyricsState = activeTab === 'lyrics';
-    const isSongDefined = Boolean(currentSong?.id);
-    const showRating =
-        showRatingsSetting &&
-        isSongDefined &&
-        (server?.type === ServerType.NAVIDROME || server?.type === ServerType.SUBSONIC);
+
+    useWakeLock(isLyricsState);
 
     return (
         <MobilePlayerContainer
@@ -534,11 +517,9 @@ export const MobileFullscreenPlayer = () => {
                 <MobileFullscreenPlayerMetadata
                     currentSong={currentSong}
                     onToggleFavorite={handleToggleFavorite}
-                    onUpdateRating={handleUpdateRating}
                     radioStationName={isRadioActive ? (stationName ?? undefined) : undefined}
                     radioTitle={isRadioActive ? (radioMetadata?.title ?? undefined) : undefined}
                     showFavorite={showFavorites}
-                    showRating={showRating}
                 />
                 <MobileFullscreenPlayerProgress currentSong={currentSong} />
                 <MobileFullscreenPlayerControls currentSong={currentSong} />
@@ -563,12 +544,17 @@ export const MobileFullscreenPlayer = () => {
                     >
                         <div className={styles.queueHeader}>
                             <ActionIcon
+                                aria-label={t('common.minimize')}
                                 icon="arrowDownS"
                                 onClick={handleToggleFullScreenPlayer}
                                 size="sm"
                                 variant={isPageHovered ? 'default' : 'subtle'}
                             />
+                            <Text fw={600} size="lg">
+                                {t('page.fullscreenPlayer.upNext')}
+                            </Text>
                             <ActionIcon
+                                aria-label={t('common.close')}
                                 icon="x"
                                 iconProps={{ size: 'xl' }}
                                 onClick={handleToggleQueue}
@@ -595,6 +581,7 @@ export const MobileFullscreenPlayer = () => {
                     >
                         <div className={styles.lyricsHeader}>
                             <ActionIcon
+                                aria-label={t('common.minimize')}
                                 icon="arrowDownS"
                                 onClick={handleToggleFullScreenPlayer}
                                 size="sm"
@@ -604,6 +591,7 @@ export const MobileFullscreenPlayer = () => {
                                 {t('page.fullscreenPlayer.lyrics')}
                             </Text>
                             <ActionIcon
+                                aria-label={t('common.close')}
                                 icon="x"
                                 iconProps={{ size: 'xl' }}
                                 onClick={handleToggleLyrics}

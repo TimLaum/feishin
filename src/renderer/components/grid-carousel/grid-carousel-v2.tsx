@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './grid-carousel.module.css';
 
 import { DataRow, MemoizedItemCard } from '/@/renderer/components/item-card/item-card';
 import { useContainerQuery } from '/@/renderer/hooks';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Group } from '/@/shared/components/group/group';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
@@ -78,9 +80,11 @@ function BaseGridCarousel(props: GridCarouselProps) {
         rowCount = 1,
         title,
     } = props;
+    const { t } = useTranslation();
     const defaultContainerQuery = useGridCarouselContainerQuery();
     const containerQuery = providedContainerQuery || defaultContainerQuery;
     const { ref, ...cq } = containerQuery;
+    const isMobile = useIsMobile();
 
     const [currentPage, setCurrentPage] = useState({
         isNext: false,
@@ -254,6 +258,44 @@ function BaseGridCarousel(props: GridCarouselProps) {
         },
         [handleNextPage, handlePrevPage, isNextDisabled, isPrevDisabled],
     );
+
+    // Mobile : rangée qu'on fait glisser au doigt, sans pages ni flèches
+    const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+        const { clientWidth, scrollLeft, scrollWidth } = event.currentTarget;
+        const isNearEnd = scrollLeft + clientWidth * 2 > scrollWidth;
+        if (isNearEnd && hasNextPage && !isFetchingNextPage) loadNextPage?.();
+    };
+
+    if (isMobile) {
+        return (
+            <div className={styles.gridCarousel} ref={ref}>
+                <div className={styles.customTitleContainer}>
+                    {typeof title === 'string' ? (
+                        <TextTitle fw={700} isNoSelect order={3}>
+                            {title}
+                        </TextTitle>
+                    ) : (
+                        <div className={styles.customTitleContent}>{title}</div>
+                    )}
+                    {enableRefresh && (
+                        <ActionIcon
+                            icon="refresh"
+                            iconProps={{ size: 'md' }}
+                            onClick={onRefresh}
+                            size={44}
+                            tooltip={{ label: t('common.refresh') }}
+                            variant="transparent"
+                        />
+                    )}
+                </div>
+                <div className={styles.scrollRow} onScroll={handleScroll}>
+                    {cards.map((card) => (
+                        <MemoizedCard content={card.content} key={card.id} />
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className={styles.gridCarousel} ref={ref}>

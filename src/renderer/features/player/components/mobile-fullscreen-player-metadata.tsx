@@ -1,37 +1,33 @@
 import { memo, MouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './mobile-fullscreen-player.module.css';
 
 import { SharedFullscreenPlayerMetadata } from '/@/renderer/features/player/components/shared-full-screen-player-metadata';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Group } from '/@/shared/components/group/group';
-import { Rating } from '/@/shared/components/rating/rating';
 import { QueueSong } from '/@/shared/types/domain-types';
 
 interface MobileFullscreenPlayerMetadataProps {
     currentSong?: QueueSong;
     onToggleFavorite: (e: MouseEvent<HTMLButtonElement>) => void;
-    onUpdateRating: (rating: number) => void;
     radioStationName?: string;
     radioTitle?: string;
     showFavorite?: boolean;
-    showRating?: boolean;
 }
 
 export const MobileFullscreenPlayerMetadata = memo(
     ({
         currentSong,
         onToggleFavorite,
-        onUpdateRating,
         radioStationName,
         radioTitle,
         showFavorite,
-        showRating,
     }: MobileFullscreenPlayerMetadataProps) => {
+        const { t } = useTranslation();
         const isRadio = radioTitle !== undefined || radioStationName !== undefined;
 
         const isFavorite = currentSong?.userFavorite;
-        const rating = currentSong?.userRating;
 
         return (
             <div className={styles.metadataContainer}>
@@ -41,18 +37,16 @@ export const MobileFullscreenPlayerMetadata = memo(
                     <Group align="center" className={styles.actionsRow} gap="xs">
                         {showFavorite && (
                             <ActionIcon
+                                aria-label={t(isFavorite ? 'player.unfavorite' : 'player.favorite')}
                                 icon="favorite"
                                 iconProps={{
                                     fill: isFavorite ? 'primary' : undefined,
-                                    size: 'md',
+                                    size: 'xl',
                                 }}
                                 onClick={onToggleFavorite}
-                                size="sm"
+                                size={44}
                                 variant="subtle"
                             />
-                        )}
-                        {showRating && (
-                            <Rating onChange={onUpdateRating} size="sm" value={rating || 0} />
                         )}
                     </Group>
                 )}

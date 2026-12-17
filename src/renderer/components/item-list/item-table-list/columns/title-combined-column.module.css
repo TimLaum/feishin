@@ -57,6 +57,15 @@ a.title {
     width: auto;
 }
 
+/* Au doigt, toute la ligne lance ou ouvre : pas de lien artiste de 12 px ni de bouton de survol
+   (iOS avalait le premier appui sur la pochette). L'artiste reste dans le menu de la ligne */
+@media (width <= 768px) {
+    .image-container,
+    .text-container a {
+        pointer-events: none;
+    }
+}
+
 .track-subtitle {
     font-size: var(--theme-font-size-sm);
     color: var(--theme-colors-foreground-muted);

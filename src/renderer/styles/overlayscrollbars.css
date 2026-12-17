@@ -17,3 +17,10 @@
 .feishin .os-scrollbar-handle {
     z-index: 200;
 }
+
+/* Au doigt on fait défiler le contenu : la barre de souris ne fait que prendre de la place */
+@media (width <= 768px) {
+    .os-scrollbar {
+        display: none !important;
+    }
+}

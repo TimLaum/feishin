@@ -46,11 +46,13 @@ export const MobileSidebar = () => {
             Favorites: t('page.sidebar.favorites'),
             Genres: t('page.sidebar.genres'),
             Home: t('page.sidebar.home'),
+            'New Releases': t('page.sidebar.newReleases'),
             'Now Playing': t('page.sidebar.nowPlaying'),
             Playlists: t('page.sidebar.playlists'),
             Search: t('page.sidebar.search'),
             Settings: t('page.sidebar.settings'),
             Tracks: t('page.sidebar.tracks'),
+            'Web Search': t('page.sidebar.webSearch'),
         }),
         [t],
     );

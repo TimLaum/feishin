@@ -50,6 +50,26 @@
     overflow: hidden;
 }
 
+/* iOS ignore « orientation: portrait » du manifeste : on masque l'app le temps de redresser
+   l'iPhone, sans rien démonter (la musique et la page restent en place) */
+.rotate-notice {
+    display: none;
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (height <= 500px) {
+    .rotate-notice {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: flex;
+        flex-direction: column;
+        gap: var(--theme-spacing-md);
+        align-items: center;
+        justify-content: center;
+        background: var(--theme-colors-background);
+    }
+}
+
 /* Le fond vient de la carte du mini lecteur (mobile-playerbar), pas du conteneur de bureau */
 .layout :global(#player-bar) {
     background: transparent;

@@ -5,6 +5,13 @@
     z-index: 20;
 }
 
+.top-left {
+    position: absolute;
+    top: var(--theme-spacing-xs);
+    left: 0;
+    z-index: 20;
+}
+
 .library-header {
     position: relative;
     display: grid;
@@ -108,6 +115,29 @@
                 height: 200px;
             }
         }
+    }
+}
+
+/* Mobile : en-tête court, le premier titre doit se voir sans faire défiler */
+@container (max-width: $mantine-breakpoint-sm) {
+    .library-header,
+    .library-header.compact {
+        gap: var(--theme-spacing-sm);
+        padding: var(--theme-spacing-md) var(--theme-spacing-md) var(--theme-spacing-sm);
+
+        .image,
+        :global(.item-image-placeholder) {
+            width: 160px !important;
+            height: 160px;
+        }
+    }
+
+    .item-type {
+        display: none;
+    }
+
+    .title {
+        font-size: 1.5rem !important;
     }
 }
 

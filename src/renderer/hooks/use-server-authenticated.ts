@@ -19,7 +19,6 @@ import { AuthState } from '/@/shared/types/types';
 
 const localSettings = isElectron() ? window.api.localSettings : null;
 
-const MIN_AUTH_DELAY_MS = 1000;
 const MAX_NETWORK_RETRIES = 1;
 const NETWORK_RETRY_DELAY_MS = 500;
 
@@ -60,8 +59,6 @@ export const useServerAuthenticated = () => {
 
     const authenticateServer = useCallback(
         async (serverWithAuth: NonNullable<ReturnType<typeof getServerById>>, retryAttempt = 0) => {
-            const authStartTime = Date.now();
-
             try {
                 setReady(AuthState.LOADING);
 
@@ -141,13 +138,6 @@ export const useServerAuthenticated = () => {
                         serverType: serverWithAuth.type,
                         userId: userInfo.id,
                     });
-
-                    const elapsedTime = Date.now() - authStartTime;
-                    const remainingDelay = Math.max(0, MIN_AUTH_DELAY_MS - elapsedTime);
-
-                    if (remainingDelay > 0) {
-                        await new Promise((resolve) => setTimeout(resolve, remainingDelay));
-                    }
 
                     setReady(AuthState.VALID);
                     return;
@@ -243,14 +233,6 @@ export const useServerAuthenticated = () => {
                                 userId: authData.userId,
                                 username: authData.username,
                             });
-
-                            // Ensure minimum delay before completing authentication
-                            const elapsedTime = Date.now() - authStartTime;
-                            const remainingDelay = Math.max(0, MIN_AUTH_DELAY_MS - elapsedTime);
-
-                            if (remainingDelay > 0) {
-                                await new Promise((resolve) => setTimeout(resolve, remainingDelay));
-                            }
 
                             setReady(AuthState.VALID);
                             return;

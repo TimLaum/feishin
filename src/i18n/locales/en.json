@@ -112,6 +112,7 @@
         "maximize": "Maximize",
         "menu": "Menu",
         "minimize": "Minimize",
+        "moreOptions": "More options",
         "modified": "Modified",
         "mbid": "MusicBrainz ID",
         "grouping": "Grouping",
@@ -817,7 +818,8 @@
             "favorites": "Favorites",
             "download": "Download",
             "more": "More",
-            "label": "Main navigation"
+            "label": "Main navigation",
+            "rotateBack": "Turn your phone back upright"
         }
     },
     "player": {

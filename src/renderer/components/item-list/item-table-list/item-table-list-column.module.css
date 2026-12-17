@@ -325,6 +325,17 @@
     display: block;
 }
 
+/* Pas de survol au doigt : le menu « ... » de la ligne est toujours là, en 44 px */
+@media (width <= 768px) {
+    .container.data-row :global(.hover-only) {
+        display: flex;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+    }
+}
+
 .container.data-row:hover :global(.hide-on-hover),
 .container.data-row[data-row-hovered='true'] :global(.hide-on-hover) {
     display: none;

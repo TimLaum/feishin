@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, TouchEvent } from 'react';
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -250,6 +250,17 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
 
     const canNavigate = data && data.length > 1;
 
+    // Balayage au doigt, à la place des flèches
+    const touchStartRef = useRef({ x: 0, y: 0 });
+
+    const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+        const deltaX = event.changedTouches[0].clientX - touchStartRef.current.x;
+        const deltaY = event.changedTouches[0].clientY - touchStartRef.current.y;
+        if (!canNavigate || Math.abs(deltaX) < 50 || Math.abs(deltaX) < Math.abs(deltaY)) return;
+        if (deltaX < 0) handleNext();
+        else handlePrevious();
+    };
+
     const wheelCooldownRef = useRef(0);
     const wheelThreshold = 10;
     const wheelCooldownMs = 250;
@@ -295,6 +306,10 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
             className={`${styles.carouselContainer} ${styles.singleCarouselContainer}`}
             // onMouseEnter={() => setIsPaused(true)}
             // onMouseLeave={() => setIsPaused(false)}
+            onTouchEnd={handleTouchEnd}
+            onTouchStart={({ touches }) => {
+                touchStartRef.current = { x: touches[0].clientX, y: touches[0].clientY };
+            }}
             onWheel={handleWheel}
             ref={containerRef}
         >

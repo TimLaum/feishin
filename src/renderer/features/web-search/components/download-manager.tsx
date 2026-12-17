@@ -9,15 +9,15 @@ import {
 import { toast } from '/@/shared/components/toast/toast';
 
 const STATUS_LABEL: Record<string, string> = {
-    already_exists: 'Already exists',
-    done: 'Done',
-    downloading: 'Downloading…',
-    error: 'Error',
-    normalizing: 'Normalizing…',
-    scanning: 'Scanning library…',
-    searching: 'Searching…',
-    searching_youtube: 'Searching YouTube…',
-    tagging: 'Tagging…',
+    already_exists: 'Déjà présent',
+    done: 'Terminé',
+    downloading: 'Téléchargement…',
+    error: 'Erreur',
+    normalizing: 'Normalisation…',
+    scanning: 'Analyse de la bibliothèque…',
+    searching: 'Recherche…',
+    searching_youtube: 'Recherche sur YouTube…',
+    tagging: 'Ajout des infos…',
 };
 
 const fetchStatus = async (downloadId: string): Promise<DownloadStatusResponse> => {
@@ -54,22 +54,22 @@ export const DownloadManager = () => {
                                 status: 'done',
                             });
                             toast.success({
-                                message: `${title} — ${artist}`,
+                                message: `${title} - ${artist}`,
                                 title:
                                     data.status === 'already_exists'
-                                        ? 'Already in library'
-                                        : 'Download complete',
+                                        ? 'Déjà dans la bibliothèque'
+                                        : 'Téléchargement terminé',
                             });
                         } else if (data.status === 'error') {
                             clearInterval(intervalsRef.current[resultId]);
                             delete intervalsRef.current[resultId];
                             updateDownloadState(resultId, {
-                                message: data.error ?? 'Unknown error',
+                                message: data.error ?? 'Erreur inconnue',
                                 status: 'error',
                             });
                             toast.error({
-                                message: `${title} — ${data.error ?? 'Unknown error'}`,
-                                title: 'Download failed',
+                                message: `${title} - ${data.error ?? 'Erreur inconnue'}`,
+                                title: 'Échec du téléchargement',
                             });
                         } else {
                             updateDownloadState(resultId, {
@@ -83,7 +83,10 @@ export const DownloadManager = () => {
                         clearInterval(intervalsRef.current[resultId]);
                         delete intervalsRef.current[resultId];
                         updateDownloadState(resultId, {
-                            message: err instanceof Error ? err.message : 'Polling error',
+                            message:
+                                err instanceof Error
+                                    ? err.message
+                                    : 'Suivi du téléchargement impossible',
                             status: 'error',
                         });
                     }

@@ -44,12 +44,18 @@ const ROW_STYLE = {
 const ELLIPSIS = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 const TRACK_BADGE: Record<string, { color: string; label: string }> = {
-    already_present: { color: 'blue', label: 'In library' },
-    done: { color: 'green', label: 'Downloaded' },
-    downloading: { color: 'yellow', label: 'Downloading' },
-    error: { color: 'red', label: 'Failed' },
-    pending: { color: 'gray', label: 'Pending' },
-    searching: { color: 'yellow', label: 'Searching' },
+    already_present: { color: 'blue', label: 'Dans la bibliothèque' },
+    done: { color: 'green', label: 'Téléchargé' },
+    downloading: { color: 'yellow', label: 'Téléchargement' },
+    error: { color: 'red', label: 'Échec' },
+    pending: { color: 'gray', label: 'En attente' },
+    searching: { color: 'yellow', label: 'Recherche' },
+};
+
+const jobLabel = (status: string): string => {
+    if (status === 'error') return 'Échec';
+    if (status === 'done') return 'Terminé';
+    return 'En cours';
 };
 
 const JOB_BADGE_COLOR = (status: string): string => {
@@ -111,8 +117,8 @@ const JobTrackRow = ({ track }: { track: PlaylistImportJobTrack }) => {
                     {badge.label}
                 </Badge>
             }
-            subtitle={`${track.artist ?? 'Unknown artist'}${track.error ? ` — ${track.error}` : ''}`}
-            title={track.title ?? 'Unknown title'}
+            subtitle={`${track.artist ?? 'Artiste inconnu'}${track.error ? ` - ${track.error}` : ''}`}
+            title={track.title ?? 'Titre inconnu'}
         />
     );
 };
@@ -131,13 +137,13 @@ const ActiveJobCard = ({ job }: { job: PlaylistImportJob }) => {
                 <Stack gap={0} style={{ minWidth: 0 }}>
                     <TextTitle order={5}>{job.playlist_name ?? 'Playlist'}</TextTitle>
                     <Text isMuted size="xs">
-                        {acquiredCount(job)} / {job.total ?? 0} tracks
-                        {failed > 0 ? ` · ${failed} failed` : ''}
+                        {acquiredCount(job)} / {job.total ?? 0} titres
+                        {failed > 0 ? ` · ${failed} en échec` : ''}
                         {job.provider ? ` · ${job.provider}` : ''}
                     </Text>
                 </Stack>
                 <Badge color={JOB_BADGE_COLOR(job.status)} size="sm" variant="light">
-                    {job.status}
+                    {jobLabel(job.status)}
                 </Badge>
             </Group>
 
@@ -158,15 +164,15 @@ const ActiveJobCard = ({ job }: { job: PlaylistImportJob }) => {
 
             {failed > 0 && (
                 <Notice color="var(--mantine-color-red-6)" icon={<RiErrorWarningLine size={14} />}>
-                    {failed} track{failed > 1 ? 's' : ''} could not be downloaded. The playlist was
-                    still written with the tracks that were retrieved.
+                    {failed} titre{failed > 1 ? 's' : ''} en échec. La playlist a quand même été
+                    créée avec les titres récupérés.
                 </Notice>
             )}
 
             {playlistId && (
                 <Notice color="var(--mantine-color-blue-6)" icon={<RiInformationLine size={14} />}>
-                    This playlist is synced from its .m3u file, so adding or removing tracks from
-                    Feishin will be refused by the server.
+                    Cette playlist suit son fichier .m3u : le serveur refusera d&apos;y ajouter ou
+                    d&apos;en retirer des titres depuis Feishin.
                 </Notice>
             )}
 
@@ -184,11 +190,11 @@ const ActiveJobCard = ({ job }: { job: PlaylistImportJob }) => {
                             }
                             variant="filled"
                         >
-                            Open playlist
+                            Ouvrir la playlist
                         </Button>
                     )}
                     <Button onClick={clearActiveJob} variant="default">
-                        Dismiss
+                        Fermer
                     </Button>
                 </Group>
             )}
@@ -223,20 +229,19 @@ const ConfirmationCard = ({
         <Stack gap={0}>
             <TextTitle order={5}>{info.name}</TextTitle>
             <Text isMuted size="xs">
-                {info.track_count} tracks · {info.provider}
+                {info.track_count} titres · {info.provider}
             </Text>
         </Stack>
 
         {info.truncated && (
             <Notice color="var(--mantine-color-yellow-6)" icon={<RiAlertLine size={14} />}>
-                This playlist was truncated when read — only the first {info.track_count} tracks
-                will be imported.
+                Playlist trop longue : seuls les {info.track_count} premiers titres seront importés.
             </Notice>
         )}
 
         <Notice color="var(--mantine-color-blue-6)" icon={<RiInformationLine size={14} />}>
-            Imported playlists are synced from their .m3u file, so they cannot be edited from
-            Feishin afterwards.
+            Une playlist importée suit son fichier .m3u : elle ne pourra pas être modifiée depuis
+            Feishin.
         </Notice>
 
         {info.tracks.length > 0 && (
@@ -253,10 +258,10 @@ const ConfirmationCard = ({
 
         <Group gap="sm">
             <Button loading={isStarting} onClick={onConfirm} variant="filled">
-                Import {info.track_count} tracks
+                Importer {info.track_count} titres
             </Button>
             <Button onClick={onCancel} variant="default">
-                Cancel
+                Annuler
             </Button>
         </Group>
     </Stack>
@@ -273,7 +278,7 @@ const ImportHistory = () => {
     if (isLoading) {
         return (
             <Text isMuted size="xs">
-                Loading past imports…
+                Chargement des imports…
             </Text>
         );
     }
@@ -281,7 +286,7 @@ const ImportHistory = () => {
     if (isError) {
         return (
             <Text size="xs" style={{ color: 'var(--mantine-color-red-6)' }}>
-                {error instanceof Error ? error.message : 'Could not load past imports'}
+                {error instanceof Error ? error.message : 'Imports passés introuvables'}
             </Text>
         );
     }
@@ -289,8 +294,7 @@ const ImportHistory = () => {
     if (!data || data.length === 0) {
         return (
             <Text isMuted size="xs">
-                No past imports. The server keeps jobs in memory only — restarting it clears this
-                list.
+                Aucun import pour le moment. Cette liste est vidée au redémarrage du serveur.
             </Text>
         );
     }
@@ -301,13 +305,13 @@ const ImportHistory = () => {
                 <LabeledRow
                     badge={
                         <Badge color={JOB_BADGE_COLOR(job.status)} size="xs" variant="light">
-                            {job.status}
+                            {jobLabel(job.status)}
                         </Badge>
                     }
                     key={job.job_id}
                     subtitle={
-                        `${acquiredCount(job)} / ${job.total ?? 0} tracks` +
-                        (job.failed ? ` · ${job.failed} failed` : '')
+                        `${acquiredCount(job)} / ${job.total ?? 0} titres` +
+                        (job.failed ? ` · ${job.failed} en échec` : '')
                     }
                     title={job.playlist_name ?? job.job_id}
                 />
@@ -377,7 +381,7 @@ export const PlaylistImportPanel = () => {
                 setPreviewUrl('');
                 setUrl('');
             } catch (err) {
-                setStartError(err instanceof Error ? err.message : 'Import could not be started');
+                setStartError(err instanceof Error ? err.message : 'Import non lancé');
             } finally {
                 setIsStarting(false);
             }
@@ -397,7 +401,7 @@ export const PlaylistImportPanel = () => {
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') handlePreview();
                         }}
-                        placeholder="Deezer or Spotify playlist URL…"
+                        placeholder="Lien de playlist Deezer ou Spotify…"
                         style={{ flex: 1, maxWidth: 600 }}
                         value={url}
                     />
@@ -407,7 +411,7 @@ export const PlaylistImportPanel = () => {
                         onClick={handlePreview}
                         variant="default"
                     >
-                        Preview
+                        Aperçu
                     </Button>
                     <Button
                         disabled={!canSubmit}
@@ -415,13 +419,13 @@ export const PlaylistImportPanel = () => {
                         onClick={() => handleImport(url)}
                         variant="filled"
                     >
-                        Import
+                        Importer
                     </Button>
                 </Group>
 
                 {isRunning && (
                     <Text isMuted size="xs">
-                        An import is already running. Wait for it to finish before starting another.
+                        Un import est déjà en cours. Attends la fin pour en lancer un autre.
                     </Text>
                 )}
 
@@ -441,7 +445,7 @@ export const PlaylistImportPanel = () => {
                     >
                         {infoQuery.error instanceof Error
                             ? infoQuery.error.message
-                            : 'Could not read that playlist'}
+                            : 'Playlist illisible'}
                     </Notice>
                 )}
             </Stack>
@@ -458,7 +462,7 @@ export const PlaylistImportPanel = () => {
             {activeJob && <ActiveJobCard job={activeJob} />}
 
             <Stack gap="sm">
-                <TextTitle order={5}>Past imports</TextTitle>
+                <TextTitle order={5}>Imports passés</TextTitle>
                 <ImportHistory />
             </Stack>
         </Stack>

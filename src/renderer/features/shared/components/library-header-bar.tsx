@@ -5,6 +5,7 @@ import { CSSProperties, memo, ReactNode, useCallback, useRef, useState } from 'r
 import styles from './library-header-bar.module.css';
 
 import { useIsPlayerFetching, usePlayer } from '/@/renderer/features/player/context/player-context';
+import { MobileBackButton } from '/@/renderer/features/shared/components/mobile-back-button';
 import { DefaultPlayButton } from '/@/renderer/features/shared/components/play-button';
 import { PlayButtonGroupPopover } from '/@/renderer/features/shared/components/play-button-group';
 import { useCurrentServerId } from '/@/renderer/store';
@@ -25,6 +26,7 @@ const LibraryHeaderBarComponent = ({ children, ignoreMaxWidth }: LibraryHeaderBa
             className={styles.headerContainer}
             style={ignoreMaxWidth ? ({ maxWidth: 'none' } as CSSProperties) : undefined}
         >
+            <MobileBackButton />
             {children}
         </div>
     );

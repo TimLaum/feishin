@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import { AnimatePresence } from 'motion/react';
-import { Suspense } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Outlet, useLocation } from 'react-router';
 
 import styles from './mobile-layout.module.css';
 
@@ -16,7 +17,9 @@ import { useLongPressContextMenu } from '/@/renderer/layouts/mobile-layout/use-l
 import { WindowBar } from '/@/renderer/layouts/window-bar';
 import { useFullScreenPlayerOverlayState, useWindowBarStyle } from '/@/renderer/store';
 import { Drawer } from '/@/shared/components/drawer/drawer';
+import { Icon } from '/@/shared/components/icon/icon';
 import { Spinner } from '/@/shared/components/spinner/spinner';
+import { Text } from '/@/shared/components/text/text';
 import { useDisclosure } from '/@/shared/hooks/use-disclosure';
 import { Platform } from '/@/shared/types/types';
 
@@ -25,7 +28,15 @@ interface MobileLayoutProps {
 }
 
 export const MobileLayout = ({ shell }: MobileLayoutProps) => {
+    const { t } = useTranslation();
     const [sidebarOpened, { close: closeSidebar, open: openSidebar }] = useDisclosure(false);
+    const { key: locationKey } = useLocation();
+
+    // Le menu « Plus » restait ouvert par-dessus la page choisie
+    useEffect(() => {
+        closeSidebar();
+    }, [closeSidebar, locationKey]);
+
     useLongPressContextMenu();
     const {
         expanded: isFullScreenPlayerExpanded,
@@ -88,6 +99,12 @@ export const MobileLayout = ({ shell }: MobileLayoutProps) => {
             </AnimatePresence>
             <ContextMenuController.Root />
             <BackgroundManagers />
+            <div className={styles.rotateNotice}>
+                <Icon icon="refresh" size="4xl" />
+                <Text fw={600} size="lg">
+                    {t('page.mobileTabs.rotateBack')}
+                </Text>
+            </div>
         </>
     );
 };

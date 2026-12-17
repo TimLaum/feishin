@@ -10,6 +10,8 @@ import { AlbumDetailQuery, AlbumListQuery, ListCountQuery } from '/@/shared/type
 export const albumQueries = {
     detail: (args: QueryHookArgs<AlbumDetailQuery>) => {
         return queryOptions({
+            // Un album déjà ouvert se réaffiche tout de suite, puis se met à jour derrière
+            gcTime: 1000 * 60 * 30,
             queryFn: ({ signal }) => {
                 return api.controller.getAlbumDetail({
                     apiClientProps: { serverId: args.serverId, signal },

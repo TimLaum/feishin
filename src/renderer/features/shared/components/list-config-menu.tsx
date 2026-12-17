@@ -5,6 +5,7 @@ import styles from './list-config-menu.module.css';
 
 import i18n from '/@/i18n/i18n';
 import { SettingsButton } from '/@/renderer/features/shared/components/settings-button';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { ActionIconProps } from '/@/shared/components/action-icon/action-icon';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Group } from '/@/shared/components/group/group';
@@ -143,6 +144,8 @@ export const ListConfigTable = ({
         label?: ReactNode | string;
     }[];
 }) => {
+    const isMobile = useIsMobile();
+
     return (
         <Table
             className={styles.table}
@@ -158,7 +161,8 @@ export const ListConfigTable = ({
         >
             <Table.Tbody>
                 {options.map((option) => {
-                    if (option.isHidden) {
+                    // Mobile : listes toujours en défilement continu (useListSettings)
+                    if (option.isHidden || (isMobile && option.id === 'pagination')) {
                         return null;
                     }
 

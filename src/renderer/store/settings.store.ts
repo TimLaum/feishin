@@ -22,6 +22,7 @@ import {
     SONG_TABLE_COLUMNS,
 } from '/@/renderer/components/item-list/item-table-list/default-columns';
 import { audiomotionanalyzerPresets } from '/@/renderer/features/visualizer/components/audiomotionanalyzer/presets';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { AppRoute } from '/@/renderer/router/routes';
 import { getEnvSettingsOverrides } from '/@/renderer/store/env-settings-overrides';
 import { mergeOverridingColumns } from '/@/renderer/store/utils';
@@ -3078,11 +3079,19 @@ export const useSettingsForExport = (): SettingsState & { version: number } =>
 export const migrateSettings = (settings: SettingsState, settingsVersion: number): SettingsState =>
     useSettingsStore.persist.getOptions().migrate!(settings, settingsVersion) as SettingsState;
 
-export const useListSettings = (type: ItemListKey) =>
-    useSettingsStore(
+export const useListSettings = (type: ItemListKey) => {
+    const settings = useSettingsStore(
         (state) => state.lists[type as keyof typeof state.lists],
         shallow,
     ) as ItemListSettings;
+    const isMobile = useIsMobile();
+
+    // Au doigt, on fait défiler : pas de pages à tourner
+    return useMemo(
+        () => (isMobile ? { ...settings, pagination: ListPaginationType.INFINITE } : settings),
+        [isMobile, settings],
+    );
+};
 
 export const usePrimaryColor = () => useSettingsStore((store) => store.general.accent, shallow);
 

@@ -16,6 +16,7 @@ import { LibraryContainer } from '/@/renderer/features/shared/components/library
 import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library-header-bar';
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
 import { SongInfiniteCarousel } from '/@/renderer/features/songs/components/song-infinite-carousel';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import {
     HomeFeatureStyle,
     HomeItem,
@@ -62,6 +63,7 @@ const HomeRoute = () => {
     const containerQuery = useGridCarouselContainerQuery();
     // Hors connexion, l'accueil ne montre que ce qui est téléchargé (façon Spotify)
     const isOffline = useIsOffline();
+    const isMobile = useIsMobile();
 
     const isJellyfin = server?.type === ServerType.JELLYFIN;
 
@@ -137,10 +139,11 @@ const HomeRoute = () => {
             >
                 <LibraryContainer>
                     <Stack
-                        gap="2xl"
-                        mb="5rem"
-                        pt={windowBarStyle === Platform.WEB ? '5rem' : '3rem'}
-                        px="2rem"
+                        gap={isMobile ? 'xl' : '2xl'}
+                        mb={isMobile ? 'xl' : '5rem'}
+                        // 5rem = place des boutons de fenêtre du bureau
+                        pt={isMobile ? 'sm' : windowBarStyle === Platform.WEB ? '5rem' : '3rem'}
+                        px={isMobile ? 'md' : '2rem'}
                         ref={containerQuery.ref}
                     >
                         {isOffline && <OfflineHome />}

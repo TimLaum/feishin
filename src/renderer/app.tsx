@@ -9,7 +9,7 @@ import '@mantine/notifications/styles.css';
 import isElectron from 'is-electron';
 import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
-import i18n from '/@/i18n/i18n';
+import { changeLanguage } from '/@/i18n/i18n';
 import { WebAudioContext } from '/@/renderer/features/player/context/webaudio-context';
 import { useFullscreenAutoOpen } from '/@/renderer/hooks/use-fullscreen-auto-open';
 import { useFullscreenToggle } from '/@/renderer/hooks/use-fullscreen-toggle';
@@ -252,7 +252,11 @@ const LanguageEffect = () => {
 
     useEffect(() => {
         if (language) {
-            i18n.changeLanguage(language);
+            // Langue lue par VoiceOver, et iOS ne propose plus de traduire la page
+            document.documentElement.lang = language;
+            changeLanguage(language).catch((error) =>
+                console.error('Failed to load language', error),
+            );
         }
     }, [language]);
 

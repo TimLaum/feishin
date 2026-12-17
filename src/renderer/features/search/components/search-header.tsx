@@ -1,4 +1,3 @@
-import debounce from 'lodash/debounce';
 import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useParams, useSearchParams } from 'react-router';
@@ -16,11 +15,13 @@ import {
     SONG_DISPLAY_TYPES,
 } from '/@/renderer/features/shared/components/list-config-menu';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { AppRoute } from '/@/renderer/router/routes';
 import { Button, ButtonGroup } from '/@/shared/components/button/button';
 import { Flex } from '/@/shared/components/flex/flex';
 import { Group } from '/@/shared/components/group/group';
 import { Stack } from '/@/shared/components/stack/stack';
+import { useDebouncedCallback } from '/@/shared/hooks/use-debounced-callback';
 import { LibraryItem } from '/@/shared/types/domain-types';
 import { ItemListKey } from '/@/shared/types/types';
 
@@ -32,8 +33,9 @@ export const SearchHeader = ({ navigationId }: SearchHeaderProps) => {
     const { t } = useTranslation();
     const { itemType } = useParams() as { itemType: LibraryItem };
     const [searchParams, setSearchParams] = useSearchParams();
+    const isMobile = useIsMobile();
 
-    const handleSearch = debounce((e: ChangeEvent<HTMLInputElement>) => {
+    const handleSearch = useDebouncedCallback((e: ChangeEvent<HTMLInputElement>) => {
         setSearchParams({ query: e.target.value }, { replace: true, state: { navigationId } });
     }, 200);
 
@@ -57,13 +59,19 @@ export const SearchHeader = ({ navigationId }: SearchHeaderProps) => {
         <Stack gap={0}>
             <PageHeader>
                 <Flex justify="space-between" w="100%">
-                    <LibraryHeaderBar ignoreMaxWidth>
-                        <LibraryHeaderBar.Title>Search</LibraryHeaderBar.Title>
-                    </LibraryHeaderBar>
-                    <Group>
+                    {!isMobile && (
+                        <LibraryHeaderBar ignoreMaxWidth>
+                            <LibraryHeaderBar.Title>{t('common.search')}</LibraryHeaderBar.Title>
+                        </LibraryHeaderBar>
+                    )}
+                    <Group flex={isMobile ? 1 : undefined} px={isMobile ? 'xs' : undefined}>
                         <SearchInput
+                            alwaysExpanded={isMobile}
                             defaultValue={searchParams.get('query') || ''}
+                            fillContainer={isMobile}
                             onChange={handleSearch}
+                            placeholder={isMobile ? t('common.search') : undefined}
+                            size={isMobile ? 'md' : 'sm'}
                         />
                     </Group>
                 </Flex>

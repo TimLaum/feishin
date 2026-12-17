@@ -22,6 +22,7 @@ import {
 } from '/@/renderer/features/player/utils';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { songsQueries } from '/@/renderer/features/songs/api/songs-api';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import {
     AddToQueueOptions,
     AddToQueueType,
@@ -204,9 +205,13 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
         key: 'large_fetch_confirmation',
     });
 
+    const isMobile = useIsMobile();
+
     const confirmQueueChange = useCallback(
         (onConfirm: () => void) => {
-            const shouldConfirm = useSettingsStore.getState().general.confirmQueueChanges;
+            // Au doigt, un appui doit lancer la musique tout de suite
+            const shouldConfirm =
+                !isMobile && useSettingsStore.getState().general.confirmQueueChanges;
 
             if (!shouldConfirm || storeActions.getQueue().items.length === 0) {
                 onConfirm();
@@ -243,7 +248,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                 title: t('form.queueChangeConfirmation.title'),
             });
         },
-        [settingsActions, storeActions, t],
+        [isMobile, settingsActions, storeActions, t],
     );
 
     const confirmLargeFetch = useCallback((): Promise<boolean> => {

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import {
     ItemTableListInnerColumn,
     TableColumnContainer,
@@ -6,6 +8,7 @@ import { ItemListItem } from '/@/renderer/components/item-list/types';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 
 export const ActionsColumn = (props: ItemTableListInnerColumn) => {
+    const { t } = useTranslation();
     const row: any = props.getRowItem?.(props.rowIndex) ?? (props.data as any[])[props.rowIndex];
 
     const handleActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -34,6 +37,7 @@ export const ActionsColumn = (props: ItemTableListInnerColumn) => {
         return (
             <TableColumnContainer {...props}>
                 <ActionIcon
+                    aria-label={t('common.moreOptions')}
                     className="hover-only"
                     icon="ellipsisHorizontal"
                     iconProps={{

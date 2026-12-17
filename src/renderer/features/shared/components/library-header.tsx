@@ -10,6 +10,7 @@ import styles from './library-header.module.css';
 
 import { getItemImageUrl, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { useIsPlayerFetching } from '/@/renderer/features/player/context/player-context';
+import { MobileBackButton } from '/@/renderer/features/shared/components/mobile-back-button';
 import {
     PlayLastTextButton,
     PlayNextTextButton,
@@ -20,6 +21,7 @@ import { usePlayButtonClick } from '/@/renderer/features/shared/hooks/use-play-b
 import { useIsMutatingCreateFavorite } from '/@/renderer/features/shared/mutations/create-favorite-mutation';
 import { useIsMutatingDeleteFavorite } from '/@/renderer/features/shared/mutations/delete-favorite-mutation';
 import { useIsMutatingRating } from '/@/renderer/features/shared/mutations/set-rating-mutation';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useGeneralSettings } from '/@/renderer/store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
@@ -164,6 +166,9 @@ export const LibraryHeader = forwardRef(
                 )}
                 ref={ref}
             >
+                <div className={styles.topLeft}>
+                    <MobileBackButton />
+                </div>
                 {topRight && <div className={styles.topRight}>{topRight}</div>}
                 {onImageFileDrop ? (
                     <DragDropZone
@@ -362,6 +367,7 @@ export const LibraryHeaderMenu = ({
     rating,
 }: LibraryHeaderMenuProps) => {
     const { t } = useTranslation();
+    const isMobile = useIsMobile();
     const isMutatingRating = useIsMutatingRating();
     const isMutatingCreateFavorite = useIsMutatingCreateFavorite();
     const isMutatingDeleteFavorite = useIsMutatingDeleteFavorite();
@@ -440,7 +446,8 @@ export const LibraryHeaderMenu = ({
             </Group>
             <Group gap="sm" wrap="nowrap">
                 {offlineToggle}
-                {onRating && (
+                {/* Mobile : la note est dans le menu « ... », les étoiles étaient trop petites */}
+                {onRating && !isMobile && (
                     <Rating
                         onChange={onRating}
                         readOnly={isMutatingRating}
@@ -450,6 +457,7 @@ export const LibraryHeaderMenu = ({
                 )}
                 {onFavorite && (
                     <ActionIcon
+                        aria-label={t(favorite ? 'player.unfavorite' : 'player.favorite')}
                         disabled={isMutatingFavorite}
                         icon="favorite"
                         iconProps={{
@@ -462,6 +470,7 @@ export const LibraryHeaderMenu = ({
                 )}
                 {onMore && (
                     <ActionIcon
+                        aria-label={t('common.moreOptions')}
                         icon="ellipsisHorizontal"
                         onClick={onMore}
                         size="lg"

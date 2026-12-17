@@ -142,7 +142,20 @@ export default defineConfig({
                 maximumFileSizeToCacheInBytes: 1000000 * 10, // 10 MB
                 navigateFallback: 'index.html',
                 // settings.js (réglages du serveur) n'est pas dans le build : dernière version connue hors ligne
-                runtimeCaching: [{ handler: 'NetworkFirst', urlPattern: /settings\.js$/ }],
+                runtimeCaching: [
+                    { handler: 'NetworkFirst', urlPattern: /settings\.js$/ },
+                    // Pochettes : affichées depuis le téléphone, vérifiées derrière. En « cors »,
+                    // sinon chaque image compte plusieurs Mo dans le quota du navigateur
+                    {
+                        handler: 'StaleWhileRevalidate',
+                        options: {
+                            cacheName: 'covers',
+                            expiration: { maxEntries: 500, purgeOnQuotaError: true },
+                            fetchOptions: { credentials: 'omit', mode: 'cors' },
+                        },
+                        urlPattern: /^https?:\/\/.*\/rest\/getCoverArt/,
+                    },
+                ],
                 skipWaiting: true,
             },
         }),

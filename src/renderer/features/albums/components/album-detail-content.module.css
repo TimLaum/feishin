@@ -24,6 +24,19 @@
     min-width: 0;
 }
 
+/* Mobile : on vient pour écouter, les titres passent avant les genres et les étiquettes */
+@container (max-width: $mantine-breakpoint-sm) {
+    .detail-container {
+        padding: 0 var(--theme-spacing-md) 2rem;
+    }
+
+    .content-layout {
+        grid-template-areas:
+            'songs'
+            'metadata';
+    }
+}
+
 .metadata-column {
     display: flex;
     flex-direction: column;

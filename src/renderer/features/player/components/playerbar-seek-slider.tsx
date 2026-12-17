@@ -1,5 +1,6 @@
 import formatDuration from 'format-duration';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { CustomPlayerbarSlider } from './playerbar-slider';
 
@@ -14,6 +15,7 @@ interface PlayerbarSeekSliderProps {
 const SEEK_RESOLVE_MS = 1000;
 
 export const PlayerbarSeekSlider = ({ max, min }: PlayerbarSeekSliderProps) => {
+    const { t } = useTranslation();
     const [isSeeking, setIsSeeking] = useState(false);
     const [seekValue, setSeekValue] = useState(0);
     const currentTime = usePlayerTimestamp();
@@ -68,6 +70,7 @@ export const PlayerbarSeekSlider = ({ max, min }: PlayerbarSeekSliderProps) => {
             // Le grand lecteur mobile se ferme en glissant : ce geste-là ne doit pas partir d'ici
             onPointerDown={(e) => e.stopPropagation()}
             size={6}
+            thumbLabel={t('common.duration')}
             value={isSeeking ? seekValue : currentTime}
             w="100%"
         />

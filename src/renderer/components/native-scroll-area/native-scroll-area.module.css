@@ -2,6 +2,13 @@
     height: calc(100vh - 90px);
 }
 
+/* 90 px = lecteur de bureau ; sur mobile la page a déjà la bonne hauteur */
+@media (width <= 768px) {
+    .scroll-area {
+        height: 100%;
+    }
+}
+
 .drag-container {
     position: absolute;
     top: 0;

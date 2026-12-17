@@ -32,7 +32,7 @@ export const useStartBatch = () => {
             try {
                 const res = await startBatch(req);
                 toast.success({
-                    message: `« ${res.name} » lancé · suivi dans Web Search › Téléchargements`,
+                    message: `« ${res.name} » lancé · suivi dans Télécharger › Téléchargements`,
                 });
                 queryClient.invalidateQueries({ queryKey: BATCHES_QUERY_KEY });
                 return res;

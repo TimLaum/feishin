@@ -18,6 +18,7 @@ import { Icon } from '/@/shared/components/icon/icon';
 import { TextInput, TextInputProps } from '/@/shared/components/text-input/text-input';
 
 interface SearchInputProps extends TextInputProps {
+    alwaysExpanded?: boolean;
     buttonProps?: Partial<ActionIconProps>;
     enableHotkey?: boolean;
     fillContainer?: boolean;
@@ -26,6 +27,7 @@ interface SearchInputProps extends TextInputProps {
 }
 
 export const SearchInput = ({
+    alwaysExpanded = false,
     buttonProps,
     enableHotkey = true,
     fillContainer = false,
@@ -99,8 +101,8 @@ export const SearchInput = ({
     };
 
     const hasValue = props.value || ref.current?.value;
-    const shouldShowInput = isInputMode || hasValue;
-    const shouldExpand = isInputMode || hasValue;
+    const shouldShowInput = alwaysExpanded || isInputMode || hasValue;
+    const shouldExpand = shouldShowInput;
 
     // Mobile : ouvert, le champ recouvre toute sa ligne. À 200 px dans une ligne déjà pleine,
     // tout s'écrasait et iOS faisait glisser l'en-tête pour montrer le champ, sans retour

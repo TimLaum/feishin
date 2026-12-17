@@ -91,7 +91,6 @@ import { TableColumn } from '/@/shared/types/types';
 // Sur mobile, seules ces colonnes tiennent dans la largeur ; les autres forçaient un défilement
 // horizontal et écrasaient le titre à une lettre.
 const MOBILE_COLUMNS = new Set<TableColumn>([
-    TableColumn.ACTIONS,
     TableColumn.DURATION,
     TableColumn.SONG_COUNT,
     TableColumn.TITLE,
@@ -99,9 +98,22 @@ const MOBILE_COLUMNS = new Set<TableColumn>([
     TableColumn.TITLE_COMBINED,
 ]);
 
+// Toujours présente : sans souris, le clic droit n'existe pas et l'appui long ne se devine pas
+const MOBILE_ACTIONS_COLUMN: ItemTableListColumnConfig = {
+    align: 'center',
+    autoSize: false,
+    id: TableColumn.ACTIONS,
+    isEnabled: true,
+    pinned: null,
+    width: 48,
+};
+
 const toMobileColumns = (columns: ItemTableListColumnConfig[]) => {
     const kept = columns.filter((c) => c.isEnabled !== false && MOBILE_COLUMNS.has(c.id));
-    return kept.length > 0 ? kept : columns;
+    return [
+        ...(kept.length > 0 ? kept : columns).filter((c) => c.id !== TableColumn.ACTIONS),
+        MOBILE_ACTIONS_COLUMN,
+    ];
 };
 
 /**
@@ -1267,7 +1279,7 @@ const BaseItemTableList = ({
     enableDragScroll: enableDragScrollProp = true,
     enableEntranceAnimation = true,
     enableExpansion = true,
-    enableHeader = true,
+    enableHeader: enableHeaderProp = true,
     enableHorizontalBorders = false,
     enableRowHoverHighlight = true,
     enableScrollShadow = true,
@@ -1295,6 +1307,8 @@ const BaseItemTableList = ({
     startRowIndex,
 }: ItemTableListProps) => {
     const isMobile = useIsMobile();
+    // En-têtes de colonnes = tri à la souris ; sur mobile le tri est dans la barre de filtres
+    const enableHeader = enableHeaderProp && !isMobile;
     const columns = useMemo(
         () => (isMobile ? toMobileColumns(columnsProp) : columnsProp),
         [columnsProp, isMobile],
@@ -1444,11 +1458,14 @@ const BaseItemTableList = ({
         [parsedColumns],
     );
 
+    // 40 px est trop bas pour viser une ligne au doigt
+    const compactRowHeight = isMobile ? 48 : TableItemSize.COMPACT;
+
     const getRowHeight = useCallback(
         (index: number, cellProps: TableItemProps) => {
             const height =
                 size === 'compact'
-                    ? TableItemSize.COMPACT
+                    ? compactRowHeight
                     : size === 'large'
                       ? TableItemSize.LARGE
                       : TableItemSize.DEFAULT;
@@ -1514,6 +1531,7 @@ const BaseItemTableList = ({
         [
             albumGroupImageSize,
             albumGroupVerticalLayout,
+            compactRowHeight,
             enableHeader,
             estimatedAlbumGroupContentHeight,
             headerHeight,
@@ -1636,7 +1654,7 @@ const BaseItemTableList = ({
         (index: number) => {
             const height =
                 size === 'compact'
-                    ? TableItemSize.COMPACT
+                    ? compactRowHeight
                     : size === 'large'
                       ? TableItemSize.LARGE
                       : TableItemSize.DEFAULT;
@@ -1650,7 +1668,7 @@ const BaseItemTableList = ({
 
             return baseHeight;
         },
-        [enableHeader, headerHeight, rowHeight, pinnedRowCount, size],
+        [compactRowHeight, enableHeader, headerHeight, rowHeight, pinnedRowCount, size],
     );
 
     const dataRef = useRef(data);
@@ -1724,11 +1742,25 @@ const BaseItemTableList = ({
         scrollToTableOffset,
     });
 
-    const controls = useDefaultItemListControls({
+    const defaultControls = useDefaultItemListControls({
         onColumnReordered,
         onColumnResized,
         overrides: overrideControls,
     });
+
+    // Au doigt, un appui lance ou ouvre au lieu de sélectionner ; le second appui d'un double
+    // appui est ignoré pour ne pas relancer le titre
+    const controls = useMemo(
+        () =>
+            isMobile
+                ? {
+                      ...defaultControls,
+                      onClick: defaultControls.onDoubleClick,
+                      onDoubleClick: undefined,
+                  }
+                : defaultControls,
+        [defaultControls, isMobile],
+    );
 
     // Create itemProps for sticky header
     const stickyHeaderItemProps: TableItemProps = useMemo(

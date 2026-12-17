@@ -54,6 +54,21 @@
     min-height: 0;
 }
 
+/* Mobile : la carte coupée au bord droit montre qu'on peut faire glisser */
+.scroll-row {
+    display: flex;
+    gap: var(--theme-spacing-md);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    .card {
+        flex: 0 0 42%;
+        min-width: 0;
+        scroll-snap-align: start;
+    }
+}
+
 .page-indicator {
     display: flex;
     align-items: center;
