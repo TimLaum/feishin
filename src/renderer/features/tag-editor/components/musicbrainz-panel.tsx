@@ -225,18 +225,16 @@ export const MusicBrainzPanel = ({
                                     onClick={() => apply(candidate)}
                                 >
                                     <Group justify="space-between" wrap="nowrap">
-                                        {artworkOnly && (
-                                            <img
-                                                alt=""
-                                                className={styles.thumb}
-                                                loading="lazy"
-                                                // pas de pochette sur Cover Art Archive : 404
-                                                onError={(e) => {
-                                                    e.currentTarget.style.visibility = 'hidden';
-                                                }}
-                                                src={`https://coverartarchive.org/release/${candidate.releaseId}/front-250`}
-                                            />
-                                        )}
+                                        <img
+                                            alt=""
+                                            className={styles.thumb}
+                                            loading="lazy"
+                                            // pas de pochette sur Cover Art Archive : 404
+                                            onError={(e) => {
+                                                e.currentTarget.style.visibility = 'hidden';
+                                            }}
+                                            src={`https://coverartarchive.org/release/${candidate.releaseId}/front-250`}
+                                        />
                                         <Stack gap={0} style={{ flex: 1 }}>
                                             <Text fw={600}>{candidate.title}</Text>
                                             <Text isMuted>{candidate.artist}</Text>
