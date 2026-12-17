@@ -31,6 +31,7 @@ const iosQueryKey = (song: QueueSong) =>
         song._serverId,
         'stream-url',
         song.id,
+        song.updatedAt,
         IOS_TRANSCODE.bitrate,
         IOS_TRANSCODE.format,
         IOS_TRANSCODE.maxSampleRate,
@@ -54,8 +55,10 @@ export function useSongUrl(
     const iosStream = isIOS && !userTranscode.enabled;
     const transcode = iosStream ? IOS_TRANSCODE : userTranscode;
     const prior = useRef(['', '']);
+    // tags édités = fichier changé : l'ancienne URL (jeton de transcodage) n'est plus valable
+    const priorKey = song ? `${song._uniqueId}:${song.updatedAt}` : '';
     const shouldReusePrior = Boolean(
-        song?._serverId && current && prior.current[0] === song._uniqueId && prior.current[1],
+        song?._serverId && current && prior.current[0] === priorKey && prior.current[1],
     );
 
     // Morceau téléchargé pour l'écoute hors ligne : lecture locale. Le sélecteur
@@ -87,6 +90,7 @@ export function useSongUrl(
             song?._serverId,
             'stream-url',
             song?.id,
+            song?.updatedAt,
             shouldReusePrior ? 'reuse-prior' : transcode.bitrate,
             shouldReusePrior ? 'reuse-prior' : transcode.format,
             shouldReusePrior ? 'reuse-prior' : transcode.maxSampleRate,
@@ -109,12 +113,12 @@ export function useSongUrl(
 
         // Save resolved URL to avoid restarting current track on transcode setting changes,
         // or when its offline download completes mid-play.
-        if (prior.current[0] === song._uniqueId && prior.current[1]) {
+        if (prior.current[0] === priorKey && prior.current[1]) {
             return;
         }
 
-        prior.current = [song._uniqueId, resolvedUrl];
-    }, [song?._serverId, song?._uniqueId, queryStreamUrl, offlinePlaybackUrl]);
+        prior.current = [priorKey, resolvedUrl];
+    }, [song?._serverId, priorKey, queryStreamUrl, offlinePlaybackUrl]);
 
     useEffect(() => {
         if (!song?._serverId) {

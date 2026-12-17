@@ -2,7 +2,11 @@ import isElectron from 'is-electron';
 import { useEffect } from 'react';
 
 import { eventEmitter } from '/@/renderer/events/event-emitter';
-import { UserFavoriteEventPayload, UserRatingEventPayload } from '/@/renderer/events/events';
+import {
+    TagEditedEventPayload,
+    UserFavoriteEventPayload,
+    UserRatingEventPayload,
+} from '/@/renderer/events/events';
 import { DiscordRpcHook } from '/@/renderer/features/discord-rpc/use-discord-rpc';
 import { DlnaPlayer } from '/@/renderer/features/player/audio-player/dlna-player';
 import { MainPlayerListenerHook } from '/@/renderer/features/player/audio-player/hooks/use-main-player-listener';
@@ -21,7 +25,10 @@ import {
     QueueRestoreTimestampHook,
 } from '/@/renderer/features/player/hooks/use-queue-restore';
 import { ScrobbleHook } from '/@/renderer/features/player/hooks/use-scrobble';
-import { UpdateCurrentSongHook } from '/@/renderer/features/player/hooks/use-update-current-song';
+import {
+    refreshEditedQueueSongs,
+    UpdateCurrentSongHook,
+} from '/@/renderer/features/player/hooks/use-update-current-song';
 import { useWebAudio } from '/@/renderer/features/player/hooks/use-webaudio';
 import { RadioDlnaPlayer } from '/@/renderer/features/radio/components/radio-dlna-player';
 import { RadioWebPlayer } from '/@/renderer/features/radio/components/radio-web-player';
@@ -361,12 +368,22 @@ const AudioPlayersContent = ({
             updateQueueRatings(payload.id, payload.rating);
         };
 
+        const handleTagEdited = (payload: TagEditedEventPayload) => {
+            if (payload.itemType !== LibraryItem.SONG || payload.serverId !== serverId) {
+                return;
+            }
+
+            refreshEditedQueueSongs(payload.serverId, payload.id);
+        };
+
         eventEmitter.on('USER_FAVORITE', handleFavorite);
         eventEmitter.on('USER_RATING', handleRating);
+        eventEmitter.on('TAG_EDITED', handleTagEdited);
 
         return () => {
             eventEmitter.off('USER_FAVORITE', handleFavorite);
             eventEmitter.off('USER_RATING', handleRating);
+            eventEmitter.off('TAG_EDITED', handleTagEdited);
         };
     }, [serverId]);
 
